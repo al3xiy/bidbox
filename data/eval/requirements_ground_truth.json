@@ -1,0 +1,21 @@
+{
+  "tender_id": "T-001",
+  "note": "Synthetic ground truth for requirement extraction. Not legal text.",
+  "requirements": [
+    {"req_id": "R1", "category": "mandatory_document", "mandatory": true, "text": "Valid Tax Compliance Certificate valid at the closing date", "source_section": "R1 Tax Compliance Certificate"},
+    {"req_id": "R2", "category": "mandatory_document", "mandatory": true, "text": "Business Registration Certificate or Certificate of Incorporation", "source_section": "R2 Business Registration Certificate"},
+    {"req_id": "R3", "category": "mandatory_document", "mandatory": true, "text": "Valid Single Business Permit valid at the closing date", "source_section": "R3 Single Business Permit"},
+    {"req_id": "R4", "category": "financial", "mandatory": true, "text": "Tender security of KES 150,000 valid for 120 days", "source_section": "R4 Tender Security"},
+    {"req_id": "R5", "category": "declaration", "mandatory": true, "text": "Tender form signed and stamped by an authorised representative", "source_section": "R5 Signed Tender Form"},
+    {"req_id": "R6", "category": "declaration", "mandatory": true, "text": "Signed conflict of interest declaration", "source_section": "R6 Conflict of Interest Declaration"},
+    {"req_id": "R7", "category": "technical", "mandatory": true, "text": "Capacity to supply at least 20 solar-powered water pumps per month", "source_section": "R7 Monthly Supply Capacity"},
+    {"req_id": "R8", "category": "technical", "mandatory": true, "text": "At least 3 years experience supplying similar equipment with supporting contracts or completion certificates", "source_section": "R8 Relevant Experience"},
+    {"req_id": "R9", "category": "technical", "mandatory": true, "text": "After-sales support from a service centre within 100 km", "source_section": "R9 After-Sales Support"},
+    {"req_id": "R10", "category": "technical", "mandatory": true, "text": "Manufacturer warranty of at least 24 months", "source_section": "R10 Product Warranty"},
+    {"req_id": "R11", "category": "financial", "mandatory": true, "text": "Audited financial statements for the last two financial years", "source_section": "R11 Audited Financial Statements"},
+    {"req_id": "R12", "category": "financial", "mandatory": true, "text": "Average annual turnover of at least KES 20,000,000", "source_section": "R12 Minimum Turnover"},
+    {"req_id": "R13", "category": "legal", "mandatory": true, "text": "Certificate of Incorporation and current CR12", "source_section": "R13 Certificate of Incorporation and CR12"},
+    {"req_id": "R14", "category": "reservation", "mandatory": true, "text": "At least 30% of contract value subcontracted to a registered youth, women or PWD enterprise with evidence", "source_section": "R14 Reservation for Youth, Women and Persons with Disabilities"},
+    {"req_id": "R15", "category": "declaration", "mandatory": true, "text": "Signed anti-corruption declaration", "source_section": "R15 Anti-Corruption Declaration"}
+  ]
+}

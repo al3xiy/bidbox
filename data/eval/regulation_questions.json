@@ -1,0 +1,20 @@
+{
+  "note": "Retrieval evaluation questions against the ingested Kenya procurement corpus. expected_sections lists acceptable section headings; a hit means at least one of these appears in the retrieved passage metadata.",
+  "questions": [
+    {"question": "What are the guiding principles for public procurement?", "expected_sections": ["Guiding principles"]},
+    {"question": "What are the responsibilities of an accounting officer?", "expected_sections": ["Responsibilities of the accounting officer"]},
+    {"question": "What is the role of the evaluation committee?", "expected_sections": ["Evaluation Committee", "Establishment of evaluation committee", "Composition of an evaluation committee"]},
+    {"question": "Who is eligible to bid?", "expected_sections": ["Eligibility to bid"]},
+    {"question": "What rules apply to tender security?", "expected_sections": ["Tender security"]},
+    {"question": "What is the declaration not to engage in corruption?", "expected_sections": ["Declaration not to engage in corruption"]},
+    {"question": "What counts as corrupt coercive obstructive collusive or fraudulent practice and conflict of interest?", "expected_sections": ["Corrupt, coercive", "Conduct of members of evaluation committee"]},
+    {"question": "What records must a procuring entity keep?", "expected_sections": ["Procurement records"]},
+    {"question": "How is responsiveness of tenders determined?", "expected_sections": ["Responsiveness of tenders"]},
+    {"question": "How are tenders evaluated?", "expected_sections": ["Evaluation of tenders", "Tender evaluation"]},
+    {"question": "Who recommends contract awards?", "expected_sections": ["Recommendation for contract awards"]},
+    {"question": "What is a successful tender?", "expected_sections": ["Successful tender"]},
+    {"question": "What is procurement and asset disposal planning?", "expected_sections": ["Procurement and asset disposal planning"]},
+    {"question": "What is confidentiality in procurement?", "expected_sections": ["Confidentiality"]},
+    {"question": "What is a professional opinion in procurement?", "expected_sections": ["Professional opinion"]}
+  ]
+}

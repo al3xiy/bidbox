@@ -1,0 +1,15 @@
+version: 1.2.1
+cache: true
+
+endpoints:
+  custom:
+    - name: "Bid Box"
+      apiKey: "${BIDBOX_API_KEY}"
+      baseURL: "http://agent-api:8000/v1"
+      models:
+        default:
+          - "procurement-agent"
+        fetch: false
+      titleConvo: false
+      modelDisplayLabel: "Bid Box Procurement Agent"
+      vision: false

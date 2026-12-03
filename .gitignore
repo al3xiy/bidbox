@@ -6,3 +6,10 @@ __pycache__/
 node_modules/
 chroma_data/
 data/regulations/*.pdf
+data/reports/
+data/uploads/
+.pytest_cache/
+.ruff_cache/
+.vscode/
+.idea/
+*.pyc

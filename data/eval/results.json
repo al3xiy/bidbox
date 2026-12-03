@@ -1,0 +1,445 @@
+{
+  "generated_at": "2026-12-03T15:38:19.082935+00:00",
+  "hardware": {
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+    "machine": "x86_64",
+    "cpu_count": 4,
+    "memory_gb": 7.13
+  },
+  "settings": {
+    "chat_model": "procurement-chat",
+    "embedding_model": "nomic-embed-text",
+    "embedding_backend": "hash",
+    "vector_backend": "memory",
+    "runner": "baseline",
+    "top_k": 5
+  },
+  "retrieval": {
+    "dense_only": {
+      "hits": 11,
+      "total": 15,
+      "hit_rate": 0.7333,
+      "details": [
+        {
+          "question": "What are the guiding principles for public procurement?",
+          "hit": true,
+          "top_sections": [
+            "4.  Application of the Act",
+            "3.  Guiding principles",
+            "72. The tender advertisement invitation under section 74 of the"
+          ]
+        },
+        {
+          "question": "What are the responsibilities of an accounting officer?",
+          "hit": true,
+          "top_sections": [
+            "44. Responsibilities of the accounting officer",
+            "44.  Responsibilities of the accounting officer",
+            "139.  Amendments or variations to contracts"
+          ]
+        },
+        {
+          "question": "What is the role of the evaluation committee?",
+          "hit": false,
+          "top_sections": [
+            "27. For purposes of section 46(8) of the Act, low value",
+            "96. Where a procuring entity uses force account under section",
+            "30. In discharging the mandate provided for under the Act,"
+          ]
+        },
+        {
+          "question": "Who is eligible to bid?",
+          "hit": true,
+          "top_sections": [
+            "55. Eligibility to bid",
+            "34. Powers to ensure compliance",
+            "3. THAT what is deponed to hereinabove is true to the best of my knowledge,"
+          ]
+        },
+        {
+          "question": "What rules apply to tender security?",
+          "hit": true,
+          "top_sections": [
+            "61. Tender security",
+            "32. The financial evaluation of the tenders or proposals received",
+            "74. Invitation to tender"
+          ]
+        },
+        {
+          "question": "What is the declaration not to engage in corruption?",
+          "hit": true,
+          "top_sections": [
+            "62. Declaration not to engage in corruption",
+            "SELF DECLARATION THAT THE PERSON/TENDERER IS NOT DEBARRED IN",
+            "5. State how evaluation criteria set forth in tender document was applied and"
+          ]
+        },
+        {
+          "question": "What counts as corrupt coercive obstructive collusive or fraudulent practice and conflict of interest?",
+          "hit": true,
+          "top_sections": [
+            "66. Corrupt, coercive, obstructive, collusive or fraudulent practice, conflicts of",
+            "92. Methods of procurement",
+            "66.  Corrupt, coercive, obstructive, collusive or fraudulent practice, conflicts"
+          ]
+        },
+        {
+          "question": "What records must a procuring entity keep?",
+          "hit": false,
+          "top_sections": [
+            "BETWEEN",
+            "34. Subject to the Act, a user department of a procuring entity",
+            "2.  Interpretation"
+          ]
+        },
+        {
+          "question": "How is responsiveness of tenders determined?",
+          "hit": true,
+          "top_sections": [
+            "79. Responsiveness of tenders",
+            "REPUBLIC OF KENYA",
+            "PART VII\u2014 BASIC PROCUREMENT RULES"
+          ]
+        },
+        {
+          "question": "How are tenders evaluated?",
+          "hit": false,
+          "top_sections": [
+            "SELF DECLARATION FORMS",
+            "SELF DECLARATION FORMS",
+            "62.  Declaration not to engage in corruption"
+          ]
+        },
+        {
+          "question": "Who recommends contract awards?",
+          "hit": true,
+          "top_sections": [
+            "85. Recommendation for contract awards",
+            "35. Investigations",
+            "SECOND SCHEDULE"
+          ]
+        },
+        {
+          "question": "What is a successful tender?",
+          "hit": true,
+          "top_sections": [
+            "86. Successful tender",
+            "86.  Successful tender",
+            "137.  Changes to contract responsibilities"
+          ]
+        },
+        {
+          "question": "What is procurement and asset disposal planning?",
+          "hit": true,
+          "top_sections": [
+            "53. Procurement and asset disposal planning",
+            "53.  Procurement and asset disposal planning",
+            "PUBLIC PROCUREMENT AND ASSET DISPOSAL ACT"
+          ]
+        },
+        {
+          "question": "What is confidentiality in procurement?",
+          "hit": false,
+          "top_sections": [
+            "RESERVATION IN PROCUREMENT",
+            "PROCUREMENT",
+            "105. For goods or services whose prices are volatile, framework"
+          ]
+        },
+        {
+          "question": "What is a professional opinion in procurement?",
+          "hit": true,
+          "top_sections": [
+            "PROFESSIONAL OPINION",
+            "3.  Procurement",
+            "2.  Interpretation"
+          ]
+        }
+      ]
+    },
+    "hybrid_no_rerank": {
+      "hits": 13,
+      "total": 15,
+      "hit_rate": 0.8667,
+      "details": [
+        {
+          "question": "What are the guiding principles for public procurement?",
+          "hit": true,
+          "top_sections": [
+            "3.  Guiding principles",
+            "3. Guiding principles",
+            "21.  Removal of Director-General"
+          ]
+        },
+        {
+          "question": "What are the responsibilities of an accounting officer?",
+          "hit": true,
+          "top_sections": [
+            "44. Responsibilities of the accounting officer",
+            "44.  Responsibilities of the accounting officer",
+            "45.  Corporate decisions and segregation of responsibilities"
+          ]
+        },
+        {
+          "question": "What is the role of the evaluation committee?",
+          "hit": false,
+          "top_sections": [
+            "27. For purposes of section 46(8) of the Act, low value",
+            "27. For purposes of section 46(8) of the Act, low value",
+            "30. In discharging the mandate provided for under the Act,"
+          ]
+        },
+        {
+          "question": "Who is eligible to bid?",
+          "hit": true,
+          "top_sections": [
+            "55. Eligibility to bid",
+            "113.  Successful reverse auctioneering bid",
+            "121.  For purposes of section 117(b) of the Act, the terms of"
+          ]
+        },
+        {
+          "question": "What rules apply to tender security?",
+          "hit": true,
+          "top_sections": [
+            "61. Tender security",
+            "153.  Subject to section 156 of the Act, a candidate shall be",
+            "32. The financial evaluation of the tenders or proposals received"
+          ]
+        },
+        {
+          "question": "What is the declaration not to engage in corruption?",
+          "hit": true,
+          "top_sections": [
+            "62. Declaration not to engage in corruption",
+            "SELF DECLARATION THAT THE PERSON/TENDERER IS NOT DEBARRED IN",
+            "62.  Declaration not to engage in corruption"
+          ]
+        },
+        {
+          "question": "What counts as corrupt coercive obstructive collusive or fraudulent practice and conflict of interest?",
+          "hit": true,
+          "top_sections": [
+            "66. Corrupt, coercive, obstructive, collusive or fraudulent practice, conflicts of",
+            "66.  Corrupt, coercive, obstructive, collusive or fraudulent practice, conflicts",
+            "SELF DECLARATION THAT THE PERSON/TENDERER WILL NOT ENGAGE IN"
+          ]
+        },
+        {
+          "question": "What records must a procuring entity keep?",
+          "hit": true,
+          "top_sections": [
+            "68.  Procurement records",
+            "BETWEEN",
+            "34. Subject to the Act, a user department of a procuring entity"
+          ]
+        },
+        {
+          "question": "How is responsiveness of tenders determined?",
+          "hit": true,
+          "top_sections": [
+            "79. Responsiveness of tenders",
+            "PART VII\u2014 BASIC PROCUREMENT RULES",
+            "REPUBLIC OF KENYA"
+          ]
+        },
+        {
+          "question": "How are tenders evaluated?",
+          "hit": false,
+          "top_sections": [
+            "SELF DECLARATION FORMS",
+            "SELF DECLARATION FORMS",
+            "62.  Declaration not to engage in corruption"
+          ]
+        },
+        {
+          "question": "Who recommends contract awards?",
+          "hit": true,
+          "top_sections": [
+            "85. Recommendation for contract awards",
+            "47. A declaration that a person submitting a tender, proposal or",
+            "138.  Publication of procurement contract"
+          ]
+        },
+        {
+          "question": "What is a successful tender?",
+          "hit": true,
+          "top_sections": [
+            "86. Successful tender",
+            "86.  Successful tender",
+            "78.  Opening of tenders"
+          ]
+        },
+        {
+          "question": "What is procurement and asset disposal planning?",
+          "hit": true,
+          "top_sections": [
+            "53. Procurement and asset disposal planning",
+            "53.  Procurement and asset disposal planning",
+            "THE PUBLIC PROCUREMENT AND ASSET DISPOSAL"
+          ]
+        },
+        {
+          "question": "What is confidentiality in procurement?",
+          "hit": true,
+          "top_sections": [
+            "2.  Confidentiality in relation to past proceedings",
+            "67. Confidentiality",
+            "47.  Procurement function"
+          ]
+        },
+        {
+          "question": "What is a professional opinion in procurement?",
+          "hit": true,
+          "top_sections": [
+            "3.  Procurement",
+            "PROFESSIONAL OPINION",
+            "84. Professional opinion"
+          ]
+        }
+      ]
+    },
+    "hybrid_rerank": {
+      "hits": 15,
+      "total": 15,
+      "hit_rate": 1.0,
+      "details": [
+        {
+          "question": "What are the guiding principles for public procurement?",
+          "hit": true,
+          "top_sections": [
+            "3.  Guiding principles",
+            "3. Guiding principles",
+            "DISPOSAL PRINCIPLES"
+          ]
+        },
+        {
+          "question": "What are the responsibilities of an accounting officer?",
+          "hit": true,
+          "top_sections": [
+            "44. Responsibilities of the accounting officer",
+            "44.  Responsibilities of the accounting officer",
+            "44.  Responsibilities of the accounting officer"
+          ]
+        },
+        {
+          "question": "What is the role of the evaluation committee?",
+          "hit": true,
+          "top_sections": [
+            "46. Evaluation Committee",
+            "46.  Evaluation Committee",
+            "46.  Evaluation Committee"
+          ]
+        },
+        {
+          "question": "Who is eligible to bid?",
+          "hit": true,
+          "top_sections": [
+            "55. Eligibility to bid",
+            "113.  Successful reverse auctioneering bid",
+            "121.  For purposes of section 117(b) of the Act, the terms of"
+          ]
+        },
+        {
+          "question": "What rules apply to tender security?",
+          "hit": true,
+          "top_sections": [
+            "61. Tender security",
+            "61.  Tender security",
+            "61.  Tender security"
+          ]
+        },
+        {
+          "question": "What is the declaration not to engage in corruption?",
+          "hit": true,
+          "top_sections": [
+            "62. Declaration not to engage in corruption",
+            "62.  Declaration not to engage in corruption",
+            "SELF DECLARATION THAT THE PERSON/TENDERER IS NOT DEBARRED IN"
+          ]
+        },
+        {
+          "question": "What counts as corrupt coercive obstructive collusive or fraudulent practice and conflict of interest?",
+          "hit": true,
+          "top_sections": [
+            "66. Corrupt, coercive, obstructive, collusive or fraudulent practice, conflicts of",
+            "66.  Corrupt, coercive, obstructive, collusive or fraudulent practice, conflicts",
+            "66.  Corrupt, coercive, obstructive, collusive or fraudulent practice, conflicts"
+          ]
+        },
+        {
+          "question": "What records must a procuring entity keep?",
+          "hit": true,
+          "top_sections": [
+            "68.  Procurement records",
+            "34. Subject to the Act, a user department of a procuring entity",
+            "96. Where a procuring entity uses force account under section"
+          ]
+        },
+        {
+          "question": "How is responsiveness of tenders determined?",
+          "hit": true,
+          "top_sections": [
+            "79. Responsiveness of tenders",
+            "79.  Responsiveness of tenders",
+            "PART VII\u2014 BASIC PROCUREMENT RULES"
+          ]
+        },
+        {
+          "question": "How are tenders evaluated?",
+          "hit": true,
+          "top_sections": [
+            "5. State how evaluation criteria set forth in tender document was applied and",
+            "2.  Tender evaluation Evaluation",
+            "15. Standard tender document for supply and Installation"
+          ]
+        },
+        {
+          "question": "Who recommends contract awards?",
+          "hit": true,
+          "top_sections": [
+            "85. Recommendation for contract awards",
+            "85.  Recommendation for contract awards",
+            "138.  Publication of procurement contract"
+          ]
+        },
+        {
+          "question": "What is a successful tender?",
+          "hit": true,
+          "top_sections": [
+            "86. Successful tender",
+            "86.  Successful tender",
+            "78.  Opening of tenders"
+          ]
+        },
+        {
+          "question": "What is procurement and asset disposal planning?",
+          "hit": true,
+          "top_sections": [
+            "53. Procurement and asset disposal planning",
+            "53.  Procurement and asset disposal planning",
+            "THE PUBLIC PROCUREMENT AND ASSET DISPOSAL"
+          ]
+        },
+        {
+          "question": "What is confidentiality in procurement?",
+          "hit": true,
+          "top_sections": [
+            "2.  Confidentiality in relation to past proceedings",
+            "67. Confidentiality",
+            "47.  Procurement function"
+          ]
+        },
+        {
+          "question": "What is a professional opinion in procurement?",
+          "hit": true,
+          "top_sections": [
+            "PROFESSIONAL OPINION",
+            "84. Professional opinion",
+            "84.  Professional opinion"
+          ]
+        }
+      ]
+    }
+  }
+}

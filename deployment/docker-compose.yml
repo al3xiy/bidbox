@@ -1,0 +1,211 @@
+name: bid-box
+
+services:
+  traefik:
+    image: traefik:v3.3
+    restart: unless-stopped
+    command:
+      - --api.dashboard=false
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --entrypoints.web.address=:80
+      - --entrypoints.websecure.address=:443
+      - --certificatesresolvers.letsencrypt.acme.httpchallenge=true
+      - --certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web
+      - --certificatesresolvers.letsencrypt.acme.email=${ACME_EMAIL}
+      - --certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json
+      - --accesslog=true
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - letsencrypt:/letsencrypt
+    networks:
+      - proxy
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.http-catchall.rule=HostRegexp(`{host:.+}`)
+      - traefik.http.routers.http-catchall.entrypoints=web
+      - traefik.http.routers.http-catchall.middlewares=redirect-to-https
+      - traefik.http.middlewares.redirect-to-https.redirectscheme.scheme=https
+
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    environment:
+      OLLAMA_KEEP_ALIVE: "-1"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "2"
+    volumes:
+      - ollama:/root/.ollama
+    networks:
+      - internal
+      - egress
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1 || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+  ollama-pull:
+    image: ollama/ollama:latest
+    restart: "no"
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >
+        ollama pull ${CHAT_MODEL} &&
+        ollama pull ${EMBEDDING_MODEL} &&
+        echo "models pulled"
+    networks:
+      - internal
+      - egress
+
+  litellm:
+    image: ghcr.io/berriai/litellm:main-latest
+    restart: unless-stopped
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+      OLLAMA_API_BASE: http://ollama:11434
+    volumes:
+      - ./litellm/config.yaml:/app/config.yaml:ro
+    depends_on:
+      ollama:
+        condition: service_healthy
+    networks:
+      - internal
+
+  chromadb:
+    image: chromadb/chroma:1.5.9
+    restart: unless-stopped
+    environment:
+      IS_PERSISTENT: "TRUE"
+      PERSIST_DIRECTORY: /data
+      ANONYMIZED_TELEMETRY: "FALSE"
+    volumes:
+      - chroma:/data
+    networks:
+      - internal
+
+  mongodb:
+    image: mongo:7
+    restart: unless-stopped
+    command: ["mongod", "--quiet"]
+    volumes:
+      - mongodb:/data/db
+    networks:
+      - internal
+
+  searxng:
+    image: searxng/searxng:latest
+    restart: unless-stopped
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET}
+      SEARXNG_BASE_URL: http://searxng:8080/
+    volumes:
+      - ./searxng/settings.yml:/etc/searxng/settings.yml:ro
+    networks:
+      - internal
+      - egress
+
+  agent-api:
+    build:
+      context: ../agent_api
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    user: "${BIDBOX_UID:-1000}:${BIDBOX_GID:-1000}"
+    environment:
+      BIDBOX_ENVIRONMENT: production
+      BIDBOX_DATA_DIR: /app/data
+      BIDBOX_DB_PATH: /app/data/bidbox.sqlite3
+      BIDBOX_UPLOAD_DIR: /app/data/uploads
+      BIDBOX_REPORTS_DIR: /app/data/reports
+      BIDBOX_LITELLM_BASE_URL: http://litellm:4000/v1
+      BIDBOX_LITELLM_API_KEY: ${LITELLM_API_KEY}
+      BIDBOX_CHAT_MODEL: procurement-chat
+      BIDBOX_EMBEDDING_MODEL: nomic-embed-text
+      BIDBOX_MODEL_NAME: procurement-agent
+      BIDBOX_VECTOR_BACKEND: chroma
+      BIDBOX_CHROMA_HOST: chromadb
+      BIDBOX_CHROMA_PORT: "8000"
+      BIDBOX_CHROMA_PATH: ""
+      BIDBOX_RUNNER: baseline
+      BIDBOX_API_KEY: ${BIDBOX_API_KEY}
+      BIDBOX_OFFICER_ID: ${OFFICER_ID}
+      BIDBOX_OFFICER_NAME: ${OFFICER_NAME}
+      BIDBOX_SEARXNG_URL: http://searxng:8080
+      BIDBOX_ENABLE_WEB_LOOKUP: "true"
+      BIDBOX_CONFIDENCE_THRESHOLD: "0.70"
+    volumes:
+      - ../data:/app/data
+    depends_on:
+      - litellm
+      - chromadb
+    networks:
+      - internal
+      - proxy
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.agent.rule=Host(`agent.${DOMAIN}`)
+      - traefik.http.routers.agent.entrypoints=websecure
+      - traefik.http.routers.agent.tls.certresolver=letsencrypt
+      - traefik.http.routers.agent.middlewares=agent-auth
+      - traefik.http.middlewares.agent-auth.basicauth.users=${BASIC_AUTH_USERS}
+      - traefik.http.services.agent.loadbalancer.server.port=8000
+
+  librechat:
+    image: ghcr.io/danny-avila/librechat:latest
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3080"
+      MONGO_URI: mongodb://mongodb:27017/LibreChat
+      CONFIG_PATH: /app/librechat.yaml
+      DOMAIN_CLIENT: https://chat.${DOMAIN}
+      DOMAIN_SERVER: https://chat.${DOMAIN}
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-false}
+      ALLOW_EMAIL_LOGIN: "true"
+      ALLOW_SOCIAL_LOGIN: "false"
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      CREDS_KEY: ${CREDS_KEY}
+      CREDS_IV: ${CREDS_IV}
+      BIDBOX_API_KEY: ${BIDBOX_API_KEY}
+    volumes:
+      - ./librechat/librechat.yaml:/app/librechat.yaml:ro
+      - librechat-images:/app/client/public/images
+      - librechat-uploads:/app/uploads
+    depends_on:
+      - mongodb
+      - agent-api
+    networks:
+      - internal
+      - proxy
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.librechat.rule=Host(`chat.${DOMAIN}`)
+      - traefik.http.routers.librechat.entrypoints=websecure
+      - traefik.http.routers.librechat.tls.certresolver=letsencrypt
+      - traefik.http.services.librechat.loadbalancer.server.port=3080
+
+networks:
+  proxy:
+  internal:
+    internal: true
+  egress:
+
+volumes:
+  letsencrypt:
+  ollama:
+  chroma:
+  mongodb:
+  librechat-images:
+  librechat-uploads:

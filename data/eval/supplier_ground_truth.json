@@ -1,0 +1,66 @@
+{
+  "tender_id": "T-001",
+  "note": "Synthetic expected outcomes used for evaluation. Not a real procurement decision.",
+  "suppliers": {
+    "S1": {
+      "name": "Solaris Aqua Solutions Ltd",
+      "requirements": {
+        "R1": {"verdict": "met", "escalate": false},
+        "R2": {"verdict": "met", "escalate": false},
+        "R3": {"verdict": "met", "escalate": false},
+        "R4": {"verdict": "met", "escalate": false},
+        "R5": {"verdict": "met", "escalate": false},
+        "R6": {"verdict": "met", "escalate": false},
+        "R7": {"verdict": "met", "escalate": false},
+        "R8": {"verdict": "met", "escalate": false},
+        "R9": {"verdict": "met", "escalate": false},
+        "R10": {"verdict": "met", "escalate": false},
+        "R11": {"verdict": "met", "escalate": false},
+        "R12": {"verdict": "met", "escalate": false},
+        "R13": {"verdict": "met", "escalate": false},
+        "R14": {"verdict": "met", "escalate": false},
+        "R15": {"verdict": "met", "escalate": false}
+      }
+    },
+    "S2": {
+      "name": "Bluewave Pumps and Services Ltd",
+      "requirements": {
+        "R1": {"verdict": "missing", "escalate": false, "reason": "missing_document"},
+        "R2": {"verdict": "met", "escalate": false},
+        "R3": {"verdict": "missing", "escalate": true, "reason": "expired_document"},
+        "R4": {"verdict": "met", "escalate": false},
+        "R5": {"verdict": "met", "escalate": false},
+        "R6": {"verdict": "met", "escalate": false},
+        "R7": {"verdict": "met", "escalate": false},
+        "R8": {"verdict": "met", "escalate": false},
+        "R9": {"verdict": "met", "escalate": false},
+        "R10": {"verdict": "met", "escalate": false},
+        "R11": {"verdict": "met", "escalate": false},
+        "R12": {"verdict": "met", "escalate": false},
+        "R13": {"verdict": "met", "escalate": false},
+        "R14": {"verdict": "met", "escalate": false},
+        "R15": {"verdict": "met", "escalate": false}
+      }
+    },
+    "S3": {
+      "name": "Nexus Green Energies Limited",
+      "requirements": {
+        "R1": {"verdict": "unclear", "escalate": true, "reason": "low_confidence"},
+        "R2": {"verdict": "unclear", "escalate": true, "reason": "identity_mismatch"},
+        "R3": {"verdict": "met", "escalate": false},
+        "R4": {"verdict": "met", "escalate": false},
+        "R5": {"verdict": "met", "escalate": false},
+        "R6": {"verdict": "met", "escalate": false},
+        "R7": {"verdict": "met", "escalate": false},
+        "R8": {"verdict": "unclear", "escalate": true, "reason": "low_confidence"},
+        "R9": {"verdict": "met", "escalate": false},
+        "R10": {"verdict": "met", "escalate": false},
+        "R11": {"verdict": "met", "escalate": false},
+        "R12": {"verdict": "met", "escalate": false},
+        "R13": {"verdict": "met", "escalate": false},
+        "R14": {"verdict": "met", "escalate": false},
+        "R15": {"verdict": "met", "escalate": false}
+      }
+    }
+  }
+}
