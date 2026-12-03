@@ -64,7 +64,7 @@ services:
       BIDBOX_EMBEDDING_DIMENSIONS: "256"
       BIDBOX_MODEL_NAME: procurement-agent
       BIDBOX_VECTOR_BACKEND: chroma
-      BIDBOX_CHROMA_PATH: /app/data/chroma
+      BIDBOX_CHROMA_PATH: /app/data/chroma-demo
       BIDBOX_RUNNER: baseline
       BIDBOX_API_KEY: local-demo-key
       BIDBOX_OFFICER_ID: local-officer

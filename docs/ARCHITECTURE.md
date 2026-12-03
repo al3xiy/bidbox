@@ -14,6 +14,22 @@ Two front-ends are available:
 The built-in UI is local-demo only and its `/ui/api/*` routes have no authentication. Do
 not expose it publicly.
 
+### Built-in UI behaviour
+
+- **Tender workspace:** uploads a tender PDF/TXT/MD, creating a tender and ingesting the
+  document. Supplier uploads add one or more submission files to an auto-labelled supplier.
+  Regulation uploads add official text to the retrieval corpus.
+- **Conversations:** messages are stored in browser `localStorage`; **New chat** preserves
+  previous conversations and the list can be reopened. The UI sends the last messages as
+  chat history so the runner has conversational context.
+- **Agent timeline:** the SSE stream is rendered as planning, supplier groups and individual
+  requirement checks. Each check shows verdict, confidence, evidence and elapsed time.
+- **Step timings:** the workflow emits `elapsed_ms` for checks, suppliers and the full run;
+  the UI also times model/thinking steps in the browser.
+- **Review queue:** approve/reject calls `/ui/api/decision` and requires a written reason.
+- **Logs tab:** client events, dependency health, and recent audit events. Server audit rows
+  remain immutable; the client log can be copied or cleared.
+
 ## Request flow
 
 ```text

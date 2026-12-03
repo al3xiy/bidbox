@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import time
 from collections.abc import AsyncIterator
 from typing import Any
 
@@ -116,9 +117,11 @@ class WorkflowHandler:
         self, tender_id: str, context: ToolContext
     ) -> AsyncIterator[AgentEvent]:
         yield AgentEvent(kind="progress", text="Compiling the evaluation report…")
+        started = time.perf_counter()
         result = await self.registry.execute(
             "generate_report", {"tender_id": tender_id}, context
         )
+        elapsed_ms = round((time.perf_counter() - started) * 1000)
         report = result.data
         yield AgentEvent(
             kind="final",
@@ -133,12 +136,14 @@ class WorkflowHandler:
                 "report_id": report.get("report_id"),
                 "file_path": report.get("file_path"),
                 "sha256": report.get("sha256"),
+                "elapsed_ms": elapsed_ms,
             },
         )
 
     async def _evaluate(
         self, tender_id: str, text: str, context: ToolContext
     ) -> AsyncIterator[AgentEvent]:
+        evaluation_started = time.perf_counter()
         labels = self._suppliers(text)
         suppliers = []
         for label in labels:
@@ -157,6 +162,7 @@ class WorkflowHandler:
             )
             return
 
+        extraction_ms = 0
         requirements = context.repo.list_requirements(tender_id)
         if not requirements:
             yield AgentEvent(
@@ -164,9 +170,11 @@ class WorkflowHandler:
                 text="Reading the tender and extracting requirements…",
                 data={"stage": "extraction", "tender_id": tender_id},
             )
+            extraction_started = time.perf_counter()
             result = await self.registry.execute(
                 "extract_requirements", {"tender_id": tender_id}, context
             )
+            extraction_ms = round((time.perf_counter() - extraction_started) * 1000)
             if result.is_error:
                 yield AgentEvent(
                     kind="final",
@@ -190,6 +198,7 @@ class WorkflowHandler:
                 "suppliers": [supplier["label"] for supplier in suppliers],
                 "requirements": len(requirements),
                 "total": len(suppliers) * len(requirements),
+                "elapsed_ms": extraction_ms,
             },
         )
         run_id = context.repo.create_run(tender_id)
@@ -206,10 +215,13 @@ class WorkflowHandler:
                 data={"supplier": supplier["label"], "run_id": run_id},
             )
             supplier_counts = {"met": 0, "missing": 0, "unclear": 0}
+            supplier_started = time.perf_counter()
             for requirement in requirements:
                 verdict_label = "error"
                 finding: dict[str, Any] = {}
+                elapsed_ms = 0
                 try:
+                    check_started = time.perf_counter()
                     result = await self.registry.execute(
                         "check_compliance",
                         {
@@ -219,6 +231,7 @@ class WorkflowHandler:
                         },
                         context,
                     )
+                    elapsed_ms = round((time.perf_counter() - check_started) * 1000)
                     finding = result.data["finding"]
                     verdict_label = finding["verdict"]
                     counts[finding["verdict"]] = counts.get(finding["verdict"], 0) + 1
@@ -248,6 +261,7 @@ class WorkflowHandler:
                         "judgement_mode": finding.get("judgement_mode", ""),
                         "done": done,
                         "total": total,
+                        "elapsed_ms": elapsed_ms,
                         "escalated": bool(finding.get("escalated")),
                         "confidence": finding.get("confidence"),
                         "evidence": (finding.get("evidence_quote") or "")[:300],
@@ -267,6 +281,7 @@ class WorkflowHandler:
                     "stage": "supplier_complete",
                     "supplier": supplier["label"],
                     "counts": supplier_counts,
+                    "elapsed_ms": round((time.perf_counter() - supplier_started) * 1000),
                 },
             )
 
@@ -331,6 +346,7 @@ class WorkflowHandler:
                 "verdicts": counts,
                 "open_items": len(open_items),
                 "errors": errors,
+                "elapsed_ms": round((time.perf_counter() - evaluation_started) * 1000),
             },
         )
 

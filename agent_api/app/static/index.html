@@ -81,6 +81,7 @@
   .dot { width: 7px; height: 7px; border-radius: 50%; background: #c7c7cc; }
   .dot.ok { background: #30b36b; box-shadow: 0 0 0 3px rgba(48, 179, 107, .12); }
   .dot.bad { background: #e05252; box-shadow: 0 0 0 3px rgba(224, 82, 82, .12); }
+  .dot.warn { background: #e0a21a; box-shadow: 0 0 0 3px rgba(224, 162, 26, .12); }
   .pill {
     display: inline-flex; align-items: center; gap: 5px;
     height: 26px; padding: 0 10px; border-radius: 999px;
@@ -97,6 +98,8 @@
     display: grid;
     grid-template-columns: 248px minmax(0, 1fr) 372px;
     height: calc(100vh - 58px);
+    min-height: 0;
+    overflow: hidden;
   }
 
   /* ---------------------------------------------------------------- sidebar */
@@ -107,7 +110,9 @@
     display: flex;
     flex-direction: column;
     gap: 20px;
+    min-height: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .new-run {
     display: flex; align-items: center; justify-content: center; gap: 8px;
@@ -133,6 +138,33 @@
   }
   .tender-select:focus { outline: 2px solid rgba(0, 113, 227, .25); border-color: #b9d7fb; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+  .conversation-list { display: flex; flex-direction: column; gap: 2px; max-height: 150px; overflow-y: auto; }
+  .conversation-item {
+    border: 0; background: transparent; border-radius: 9px; padding: 7px 8px;
+    text-align: left; display: flex; flex-direction: column; gap: 1px; width: 100%;
+  }
+  .conversation-item:hover { background: rgba(0, 0, 0, .04); }
+  .conversation-item.active { background: white; box-shadow: var(--shadow-sm); }
+  .conversation-item b { font-size: 11.5px; font-weight: 500; color: #3a3a3c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .conversation-item span { font-size: 9.5px; color: var(--muted-2); }
+  .conversation-empty { font-size: 10.5px; color: var(--muted); padding: 4px 8px; }
+  .upload-row { display: flex; gap: 5px; margin-top: 8px; }
+  .upload-btn {
+    flex: 1; height: 29px; border-radius: 8px; border: 1px solid var(--line);
+    background: white; font-size: 10px; font-weight: 500; color: #3a3a3c; padding: 0 4px;
+  }
+  .upload-btn:hover { background: #fafafc; border-color: var(--line-strong); }
+  .upload-btn:disabled { opacity: .45; cursor: not-allowed; }
+  .form-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 11px; }
+  .form-field label { font-size: 10.5px; color: var(--muted); font-weight: 500; letter-spacing: .01em; }
+  .form-field input, .form-field select {
+    height: 36px; border: 1px solid var(--line); border-radius: 10px; padding: 0 10px;
+    background: white; font-size: 12px; outline: none;
+  }
+  .form-field input:focus, .form-field select:focus { border-color: #b9d7fb; box-shadow: 0 0 0 3px rgba(0, 113, 227, .1); }
+  .form-field input[type="file"] { padding: 7px 8px; height: auto; font-size: 11px; }
+  .form-error { color: var(--red); font-size: 11px; margin-top: 8px; min-height: 14px; }
+  .form-hint { color: var(--muted); font-size: 10.5px; line-height: 1.45; }
   .chip {
     display: inline-flex; align-items: center; gap: 5px;
     padding: 4px 8px; border-radius: 999px; background: white;
@@ -169,7 +201,7 @@
   .advisory { font-size: 10.5px; color: var(--muted-2); line-height: 1.45; padding: 0 4px; }
 
   /* --------------------------------------------------------------- workspace */
-  .workspace { display: flex; flex-direction: column; min-width: 0; background: var(--bg); }
+  .workspace { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: var(--bg); }
   .workspace-head {
     padding: 22px 30px 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 18px;
   }
@@ -177,8 +209,8 @@
   .workspace-head .sub { margin-top: 5px; color: var(--muted); font-size: 12.5px; }
   .head-meta { display: flex; align-items: center; gap: 8px; padding-top: 3px; }
   .feed {
-    flex: 1; overflow-y: auto; padding: 22px 30px 150px;
-    scroll-behavior: smooth;
+    flex: 1; min-height: 0; overflow-y: auto; padding: 22px 30px 150px;
+    scroll-behavior: smooth; overscroll-behavior: contain;
   }
   .feed > * { animation: rise .35s cubic-bezier(.2, .7, .2, 1) both; }
   @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -254,8 +286,9 @@
   }
   .step:hover { background: #fafafc; }
   .step .s-icon { width: 17px; height: 17px; flex: none; display: grid; place-items: center; color: var(--muted); margin-top: 1px; }
-  .step .s-text { min-width: 0; }
+  .step .s-text { min-width: 0; flex: 1; }
   .step .s-text small { display: block; color: var(--muted); font-size: 10.5px; margin-top: 1px; }
+  .step-time { color: var(--muted-2); font-size: 10px; font-variant-numeric: tabular-nums; margin-left: auto; padding-left: 10px; white-space: nowrap; }
   .step.done .s-icon { color: #30b36b; }
   .step.running .s-icon { color: var(--blue); }
   .step.error .s-icon { color: var(--red); }
@@ -291,7 +324,7 @@
   .check-ico.error { color: var(--red); }
   .check-req { font-weight: 600; font-size: 11px; color: #3a3a3c; flex: none; width: 30px; }
   .check-text { color: #6e6e73; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
-  .check-conf { color: var(--muted-2); font-size: 10px; font-variant-numeric: tabular-nums; }
+  .check-conf, .check-time { color: var(--muted-2); font-size: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .check-chev { color: var(--muted-2); transition: transform .18s ease; display: grid; place-items: center; }
   details[open] .check-chev { transform: rotate(90deg); }
   .esc-dot { width: 5px; height: 5px; border-radius: 50%; background: #e0a21a; }
@@ -371,7 +404,7 @@
   .inspector {
     background: var(--surface-2); border-left: 1px solid var(--line);
     padding: 18px 16px 14px; display: flex; flex-direction: column; gap: 13px;
-    overflow: hidden;
+    min-height: 0; overflow: hidden;
   }
   .inspector-head { display: flex; align-items: center; gap: 8px; }
   .inspector-head h3 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: -.01em; }
@@ -393,16 +426,16 @@
   .stat.unclear { background: var(--amber-bg); color: var(--amber); }
   .stat.open { background: var(--purple-bg); color: var(--purple); }
   .segmented {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px;
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px;
     background: #ededf0; border-radius: 11px; padding: 3px;
   }
   .segmented button {
-    border: 0; background: transparent; border-radius: 8px; padding: 7px 3px;
-    font-size: 10.5px; font-weight: 500; color: #6e6e73; white-space: nowrap;
+    border: 0; background: transparent; border-radius: 8px; padding: 7px 2px;
+    font-size: 9.5px; font-weight: 500; color: #6e6e73; white-space: nowrap;
   }
   .segmented button.active { background: white; color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
   .segmented button .n { color: var(--muted-2); font-variant-numeric: tabular-nums; }
-  .tab-scroll { flex: 1; overflow-y: auto; padding-right: 2px; }
+  .tab-scroll { flex: 1; min-height: 0; overflow-y: auto; padding-right: 2px; overscroll-behavior: contain; }
   .tab-pane { animation: fade .2s ease both; }
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
   .empty-tab { color: var(--muted); font-size: 11.5px; line-height: 1.55; padding: 24px 8px; text-align: center; }
@@ -461,6 +494,36 @@
   .audit-row b { color: #3a3a3c; font-weight: 600; }
   .audit-row .a-meta { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 2px; }
   .audit-row .a-meta span { background: #f4f4f6; padding: 1px 5px; border-radius: 4px; font-size: 9.5px; }
+
+  .logs-toolbar { display: flex; gap: 6px; margin-bottom: 10px; }
+  .logs-toolbar button {
+    border: 1px solid var(--line); background: white; border-radius: 8px;
+    padding: 5px 9px; font-size: 10px; color: #55555a;
+  }
+  .logs-toolbar button:hover { background: #fafafc; border-color: var(--line-strong); }
+  .log-section { margin-bottom: 14px; }
+  .log-title { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted-2); font-weight: 600; margin: 0 2px 6px; }
+  .health-grid { display: flex; flex-direction: column; gap: 3px; }
+  .health-item {
+    display: flex; align-items: flex-start; gap: 7px; font-size: 10.5px;
+    padding: 5px 7px; border-radius: 7px; background: #fafafc; color: #55555a;
+  }
+  .health-item .dot { margin-top: 5px; flex: none; }
+  .health-item b { font-weight: 600; color: #3a3a3c; }
+  .health-item .h-detail { color: var(--muted); margin-left: auto; text-align: right; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .log-list { display: flex; flex-direction: column; gap: 1px; }
+  .log-row { display: flex; gap: 7px; padding: 5px 6px; border-radius: 7px; font-size: 10.5px; line-height: 1.4; }
+  .log-row:hover { background: #fafafc; }
+  .log-row .l-time { color: var(--muted-2); font-variant-numeric: tabular-nums; flex: none; width: 52px; }
+  .log-row .l-level { flex: none; width: 44px; font-size: 9px; text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+  .log-row .l-msg { min-width: 0; color: #3a3a3c; word-break: break-word; flex: 1; }
+  .log-row .l-detail { color: var(--muted); font-size: 10px; margin-top: 2px; white-space: pre-wrap; }
+  .log-row.info .l-level { color: var(--blue); }
+  .log-row.success .l-level { color: var(--green); }
+  .log-row.warn .l-level { color: var(--amber); }
+  .log-row.error .l-level { color: var(--red); }
+  .log-row.debug .l-level { color: var(--purple); }
+  .log-empty { color: var(--muted); font-size: 10.5px; padding: 8px 6px; }
 
   .toast {
     position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
@@ -534,19 +597,27 @@
   <div class="crumb"><span>Workspace</span><span class="sep">/</span><b id="crumb-tender">Tender T-001</b></div>
   <div class="top-actions">
     <div class="status"><span id="status-dot" class="dot"></span><span id="status-text">Connecting…</span></div>
-    <span class="pill dark">Local demo</span>
     <span class="pill">Advisory only</span>
   </div>
 </header>
 
 <div class="app">
   <aside class="sidebar">
-    <button id="new-run" class="new-run"><span id="plus-icon"></span> New run</button>
+    <button id="new-chat" class="new-run"><span id="plus-icon"></span> New chat</button>
+
+    <div>
+      <div class="side-label">Conversations</div>
+      <div id="conversation-list" class="conversation-list"></div>
+    </div>
 
     <div>
       <div class="side-label">Tender workspace</div>
       <div class="select-wrap"><select id="tender-select" class="tender-select" aria-label="Select tender"></select></div>
       <div id="supplier-chips" class="chips"></div>
+      <div class="upload-row">
+        <button id="upload-tender" class="upload-btn">+ New tender</button>
+        <button id="upload-supplier" class="upload-btn">+ Supplier</button>
+      </div>
     </div>
 
     <div>
@@ -559,7 +630,7 @@
         <b id="model-name">Local model</b>
         <div class="model-row"><span class="dot ok"></span><span id="model-detail">checking backend…</span></div>
       </div>
-      <button id="seed" class="seed-btn"><span id="seed-icon"></span> Seed demo data</button>
+      <button id="upload-regulation" class="seed-btn">Upload regulation</button>
       <div class="advisory">Bid Box produces findings for officer review. It never awards, selects or ranks a winner. A human decides.</div>
     </div>
   </aside>
@@ -581,7 +652,7 @@
         <textarea id="message" rows="1" placeholder="Ask Bid Box to evaluate suppliers, explain a finding, or prepare a report…"></textarea>
         <div class="composer-row">
           <button type="button" class="mini-chip" data-suggest="summarise">Summarise tender</button>
-          <button type="button" class="mini-chip" data-suggest="evaluate">Evaluate S1–S3</button>
+          <button type="button" class="mini-chip" data-suggest="evaluate" id="evaluate-chip">Evaluate suppliers</button>
           <button type="button" class="mini-chip" data-suggest="report">Generate report</button>
           <span class="spacer"></span>
           <span class="hint">↵ send · ⇧↵ newline</span>
@@ -605,6 +676,7 @@
       <button data-tab="findings">Findings <span class="n" id="n-findings"></span></button>
       <button data-tab="reports">Reports <span class="n" id="n-reports"></span></button>
       <button data-tab="audit">Audit <span class="n" id="n-audit"></span></button>
+      <button data-tab="logs">Logs <span class="n" id="n-logs"></span></button>
     </div>
 
     <div class="tab-scroll">
@@ -612,6 +684,7 @@
       <div id="pane-findings" class="tab-pane" hidden></div>
       <div id="pane-reports" class="tab-pane" hidden></div>
       <div id="pane-audit" class="tab-pane" hidden></div>
+      <div id="pane-logs" class="tab-pane" hidden></div>
     </div>
   </aside>
 </div>
@@ -622,7 +695,12 @@ const state = {
   data: null,
   busy: false,
   activeTab: "review",
-  run: null
+  run: null,
+  health: null,
+  lastOnline: null,
+  clientLogs: [],
+  conversations: [],
+  activeConversationId: null
 };
 
 const $ = (id) => document.getElementById(id);
@@ -665,7 +743,6 @@ function setIcons() {
   $("plus-icon").innerHTML = icon("plus");
   $("send-icon").innerHTML = icon("arrow");
   $("refresh-icon").innerHTML = icon("refresh");
-  $("seed-icon").innerHTML = icon("layers");
 }
 
 /* --------------------------------------------------------------- markdown */
@@ -781,6 +858,277 @@ function toast(message) {
   toastTimer = setTimeout(() => element.remove(), 3200);
 }
 
+function logEvent(level, message, detail = "") {
+  const text = typeof detail === "string" ? detail : JSON.stringify(detail);
+  state.clientLogs.push({
+    ts: new Date().toISOString(),
+    level,
+    message,
+    detail: text || ""
+  });
+  if (state.clientLogs.length > 400) state.clientLogs.shift();
+  if (state.activeTab === "logs") renderLogs();
+}
+
+function logTime(iso) {
+  try {
+    return new Date(iso).toLocaleTimeString([], { hour12: false });
+  } catch (_) {
+    return "";
+  }
+}
+
+const ACTION_INFO = {
+  chat_request: ["info", "Chat", "Chat request"],
+  chat_response: ["info", "Chat", "Chat response"],
+  tool_call: ["debug", "Tool", "Tool call"],
+  model_call: ["debug", "Model", "Model call"],
+  generate_report: ["success", "Report", "Report generated"],
+  officer_approved: ["success", "Decision", "Officer approved an item"],
+  officer_rejected: ["success", "Decision", "Officer rejected an item"],
+  upload_tender: ["success", "Upload", "Tender uploaded"],
+  upload_supplier: ["success", "Upload", "Supplier uploaded"],
+  upload_regulation: ["success", "Upload", "Regulation uploaded"],
+  seed_synthetic_data: ["info", "Seed", "Synthetic demo data seeded"],
+  seed_demo_requirements: ["info", "Seed", "Demo requirements loaded"]
+};
+
+function actionInfo(entry) {
+  const base = ACTION_INFO[entry.action] || ["info", "Event", entry.action];
+  if (entry.action === "tool_call") base[2] = `Tool: ${entry.target_id}`;
+  if (entry.action === "model_call") base[2] = `Model: ${entry.model || entry.target_id || "unknown"}`;
+  return base;
+}
+
+function renderLogs() {
+  const health = state.health || {};
+  const audit = state.data?.audit || {};
+  const entries = audit.entries || [];
+  const clientLogs = [...state.clientLogs].reverse();
+  const healthRows = Object.entries(health)
+    .filter(([key]) => key !== "error")
+    .map(([key, value]) => {
+      const status = value?.status || "unknown";
+      const dot = status === "ok" ? "ok" : status === "error" ? "bad" : "warn";
+      const detail = value?.detail || value?.backend || value?.url || value?.embedding_model || "";
+      return `<div class="health-item"><span class="dot ${dot}"></span><span><b>${esc(key)}</b></span><span class="h-detail">${esc(status)}${detail ? ` · ${esc(detail)}` : ""}</span></div>`;
+    }).join("");
+  const healthError = health.error
+    ? `<div class="health-item"><span class="dot bad"></span><span><b>health check</b></span><span class="h-detail">${esc(health.error)}</span></div>`
+    : "";
+  const clientHtml = clientLogs.length
+    ? clientLogs.map((entry) => `
+      <div class="log-row ${esc(entry.level)}">
+        <span class="l-time">${esc(logTime(entry.ts))}</span>
+        <span class="l-level">${esc(entry.level)}</span>
+        <span class="l-msg">${esc(entry.message)}${entry.detail ? `<div class="l-detail">${esc(truncate(entry.detail, 400))}</div>` : ""}</span>
+      </div>`).join("")
+    : '<div class="log-empty">No client events yet.</div>';
+  const serverHtml = entries.length
+    ? entries.slice(0, 80).map((entry) => {
+      const [level, label, friendly] = actionInfo(entry);
+      const summary = [entry.input_summary, entry.output_summary].filter(Boolean).join(" → ");
+      const target = [entry.target_type, entry.target_id].filter(Boolean).join("/");
+      return `<div class="log-row ${esc(level)}">
+        <span class="l-time">${esc(logTime(entry.ts))}</span>
+        <span class="l-level">${esc(label)}</span>
+        <span class="l-msg"><b>${esc(friendly)}</b>${target ? ` <span class="muted">${esc(target)}</span>` : ""}${summary ? `<div class="l-detail">${esc(truncate(summary, 300))}</div>` : ""}</span>
+      </div>`;
+    }).join("")
+    : '<div class="log-empty">No server events yet.</div>';
+  $("pane-logs").innerHTML = `
+    <div class="logs-toolbar">
+      <button id="copy-logs">Copy logs</button>
+      <button id="clear-logs">Clear client events</button>
+    </div>
+    <div class="log-section">
+      <div class="log-title">Dependency health</div>
+      <div class="health-grid">${healthRows}${healthError || (!healthRows ? '<div class="log-empty">Health not checked yet.</div>' : "")}</div>
+    </div>
+    <div class="log-section">
+      <div class="log-title">Client events</div>
+      <div class="log-list">${clientHtml}</div>
+    </div>
+    <div class="log-section">
+      <div class="log-title">Server events</div>
+      <div class="log-list">${serverHtml}</div>
+    </div>`;
+  $("copy-logs").onclick = copyLogs;
+  $("clear-logs").onclick = () => {
+    state.clientLogs = [];
+    renderLogs();
+    toast("Client events cleared");
+  };
+  $("n-logs").textContent = entries.length + clientLogs.length ? `(${entries.length + clientLogs.length})` : "";
+}
+
+async function copyLogs() {
+  const health = state.health || {};
+  const audit = state.data?.audit || {};
+  const lines = [
+    `Bid Box debug log — ${new Date().toISOString()}`,
+    `Tender: ${state.tenderId}`,
+    "",
+    "Health:"
+  ];
+  for (const [key, value] of Object.entries(health)) {
+    if (key === "error") { lines.push(`  ${key}: ${value}`); continue; }
+    const detail = value?.detail || value?.backend || value?.url || value?.embedding_model || "";
+    lines.push(`  ${key}: ${value?.status || "unknown"}${detail ? ` (${detail})` : ""}`);
+  }
+  lines.push("", "Client events:");
+  for (const entry of state.clientLogs) {
+    lines.push(`  ${entry.ts} [${entry.level}] ${entry.message}${entry.detail ? ` — ${entry.detail}` : ""}`);
+  }
+  lines.push("", "Server events:");
+  for (const entry of (audit.entries || [])) {
+    const [, , friendly] = actionInfo(entry);
+    lines.push(`  ${entry.ts} [${entry.action}] ${friendly} ${entry.target_type}/${entry.target_id}${entry.model ? ` model=${entry.model}` : ""}`);
+  }
+  try {
+    await navigator.clipboard.writeText(lines.join("\n"));
+    toast("Logs copied");
+  } catch (error) {
+    toast(`Copy failed: ${error.message}`);
+  }
+}
+
+/* ---------------------------------------------------------- conversations */
+const CONVERSATIONS_KEY = "bidbox.conversations.v1";
+
+function saveConversations() {
+  try {
+    const trimmed = state.conversations.slice(0, 20).map((conversation) => ({
+      ...conversation,
+      messages: (conversation.messages || []).slice(-60).map((message) => ({
+        ...message,
+        content: String(message.content || "").slice(0, 20000)
+      }))
+    }));
+    localStorage.setItem(CONVERSATIONS_KEY, JSON.stringify(trimmed));
+  } catch (error) {
+    logEvent("warn", "Could not save conversation", error.message);
+  }
+}
+
+function loadConversations() {
+  let stored = [];
+  try {
+    stored = JSON.parse(localStorage.getItem(CONVERSATIONS_KEY) || "[]");
+  } catch (_) {
+    stored = [];
+  }
+  state.conversations = Array.isArray(stored) ? stored.filter((conversation) => conversation?.id) : [];
+  if (!state.conversations.length) {
+    const conversation = createConversation(state.tenderId, "New conversation", false);
+    state.activeConversationId = conversation.id;
+  } else {
+    state.conversations.sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0));
+    state.activeConversationId = state.conversations[0].id;
+  }
+  const conversation = activeConversation();
+  if (conversation?.tenderId) state.tenderId = conversation.tenderId;
+}
+
+function activeConversation() {
+  return state.conversations.find((conversation) => conversation.id === state.activeConversationId) || null;
+}
+
+function createConversation(tenderId, title = "New conversation", persist = true) {
+  const conversation = {
+    id: `c-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    title,
+    tenderId: tenderId || null,
+    messages: [],
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+  state.conversations.unshift(conversation);
+  if (persist) saveConversations();
+  return conversation;
+}
+
+function switchConversation(id) {
+  if (state.busy) return;
+  const conversation = state.conversations.find((item) => item.id === id);
+  if (!conversation) return;
+  state.activeConversationId = id;
+  if (conversation.tenderId) state.tenderId = conversation.tenderId;
+  state.run = null;
+  renderConversation(conversation);
+  renderConversationList();
+  loadState();
+  logEvent("info", "Conversation opened", conversation.title);
+}
+
+function touchConversation(conversation) {
+  conversation.updatedAt = new Date().toISOString();
+  saveConversations();
+  renderConversationList();
+}
+
+function persistMessage(role, content, meta = {}) {
+  let conversation = activeConversation();
+  if (!conversation) {
+    conversation = createConversation(state.tenderId);
+    state.activeConversationId = conversation.id;
+  }
+  conversation.messages = conversation.messages || [];
+  const message = { role, content, meta, ts: new Date().toISOString() };
+  conversation.messages.push(message);
+  if (role === "user" && conversation.messages.filter((item) => item.role === "user").length === 1) {
+    conversation.title = truncate(String(content).replace(/\s+/g, " ").trim(), 42) || "New conversation";
+  }
+  touchConversation(conversation);
+  return message;
+}
+
+function renderConversationList() {
+  const items = state.conversations.slice(0, 12);
+  $("conversation-list").innerHTML = items.length
+    ? items.map((conversation) => `
+      <button class="conversation-item ${conversation.id === state.activeConversationId ? "active" : ""}" data-conversation="${esc(conversation.id)}">
+        <b>${esc(conversation.title || "New conversation")}</b>
+        <span>${esc(conversation.tenderId || "No tender")} · ${esc(logTime(conversation.updatedAt))}</span>
+      </button>`).join("")
+    : '<div class="conversation-empty">No conversations yet.</div>';
+  $("conversation-list").querySelectorAll("[data-conversation]").forEach((button) => {
+    button.onclick = () => switchConversation(button.dataset.conversation);
+  });
+}
+
+function renderConversation(conversation) {
+  const feed = $("feed");
+  feed.innerHTML = "";
+  if (!conversation || !conversation.messages?.length) {
+    setEmpty(state.data);
+    return;
+  }
+  for (const message of conversation.messages) {
+    if (message.role === "user") appendUser(message.content);
+    else appendHistoricalAssistant(message.content, message.meta || {});
+  }
+  feed.scrollTop = feed.scrollHeight;
+}
+
+function appendHistoricalAssistant(content, meta) {
+  const element = document.createElement("article");
+  element.className = "run-card";
+  const elapsed = meta.elapsedMs ? ` · ${formatDuration(meta.elapsedMs)}` : "";
+  const counts = meta.counts
+    ? `<div class="run-progress"><span>${meta.counts.met || 0} met · ${meta.counts.missing || 0} missing · ${meta.counts.unclear || 0} unclear</span></div>`
+    : "";
+  element.innerHTML = `
+    <div class="run-head">
+      <div class="agent-mark">${icon("spark")}</div>
+      <div class="run-title"><b>Bid Box Agent</b><div class="run-status done"><span class="dot"></span><span>Complete${esc(elapsed)}</span></div></div>
+      ${counts}
+    </div>
+    <div class="run-final" style="display:block">${renderMarkdown(content || "")}</div>
+    <div class="run-foot"><span class="pill green">${icon("shieldCheck")} Advisory findings</span><span>No award decision has been made.</span>${meta.runId ? `<span class="spacer"></span><span>run ${esc(String(meta.runId).slice(0, 8))}</span>` : ""}</div>`;
+  $("feed").appendChild(element);
+}
+
 /* ------------------------------------------------------------------- feed */
 function scrollFeed() {
   const feed = $("feed");
@@ -788,6 +1136,8 @@ function scrollFeed() {
 }
 
 function setEmpty(data = null) {
+  const tender = data?.tender;
+  const suppliers = data?.suppliers || [];
   const findings = data?.findings || [];
   const counts = data?.counts || {};
   const open = (data?.queue || []).filter((item) => item.status === "open").length;
@@ -800,31 +1150,74 @@ function setEmpty(data = null) {
       </div>
       <button class="r-btn" data-jump="findings">View findings</button>
     </div>` : "";
+  let heading = "What needs review?";
+  let copy = "Bid Box reads the tender, checks every supplier against each requirement, cites the regulations it retrieved, and escalates anything ambiguous to you. Every step is visible.";
+  let cards = "";
+  if (!tender) {
+    heading = "Upload a tender to begin";
+    copy = "Add a Kenyan tender in PDF format. Bid Box will read it, extract the requirements and check supplier submissions against them.";
+    cards = `
+      <button class="suggestion" data-upload-tender>
+        <span class="s-icon">${icon("doc")}</span>
+        <b>Upload a tender PDF</b>
+        <span>Start a new tender workspace with a PDF, TXT or MD document.</span>
+        <span class="arrow">${icon("arrow")}</span>
+      </button>
+      <button class="suggestion" data-upload-regulation>
+        <span class="s-icon">${icon("shield")}</span>
+        <b>Add a regulation</b>
+        <span>Upload an official regulation PDF for evidence-backed citations.</span>
+        <span class="arrow">${icon("arrow")}</span>
+      </button>`;
+  } else if (!suppliers.length) {
+    heading = "Add supplier submissions";
+    copy = `${tender.id} is ready. Upload the supplier documents, then ask the agent to evaluate every requirement against them.`;
+    cards = `
+      <button class="suggestion" data-upload-supplier>
+        <span class="s-icon">${icon("user")}</span>
+        <b>Add supplier submission</b>
+        <span>Upload one or more documents for a supplier. Labels are assigned automatically.</span>
+        <span class="arrow">${icon("arrow")}</span>
+      </button>
+      <button class="suggestion" data-suggest="summarise">
+        <span class="s-icon">${icon("doc")}</span>
+        <b>Summarise the tender</b>
+        <span>Extract the requirements and eligibility criteria before evaluating suppliers.</span>
+        <span class="arrow">${icon("arrow")}</span>
+      </button>
+      <button class="suggestion" data-upload-regulation>
+        <span class="s-icon">${icon("shield")}</span>
+        <b>Add a regulation</b>
+        <span>Add official regulation text so findings can cite retrieved passages.</span>
+        <span class="arrow">${icon("arrow")}</span>
+      </button>`;
+  } else {
+    cards = `
+      <button class="suggestion" data-suggest="summarise">
+        <span class="s-icon">${icon("doc")}</span>
+        <b>Summarise the tender</b>
+        <span>Extract requirements and eligibility criteria into structured findings.</span>
+        <span class="arrow">${icon("arrow")}</span>
+      </button>
+      <button class="suggestion" data-suggest="evaluate">
+        <span class="s-icon">${icon("search")}</span>
+        <b>Evaluate suppliers</b>
+        <span>Run every uploaded supplier against every requirement with evidence and citations.</span>
+        <span class="arrow">${icon("arrow")}</span>
+      </button>
+      <button class="suggestion" data-suggest="report">
+        <span class="s-icon">${icon("report")}</span>
+        <b>Compile the report</b>
+        <span>Build the evidence-backed, advisory report for officer review.</span>
+        <span class="arrow">${icon("arrow")}</span>
+      </button>`;
+  }
   $("feed").innerHTML = `
     <div class="empty">
-      <h1>What needs review?</h1>
-      <p>Bid Box reads the tender, checks every supplier against each requirement, cites the regulations it retrieved, and escalates anything ambiguous to you. Every step is visible.</p>
+      <h1>${esc(heading)}</h1>
+      <p>${esc(copy)}</p>
       ${recent}
-      <div class="suggestions">
-        <button class="suggestion" data-suggest="summarise">
-          <span class="s-icon">${icon("doc")}</span>
-          <b>Summarise the tender</b>
-          <span>Extract the 15 requirements and eligibility criteria into structured findings.</span>
-          <span class="arrow">${icon("arrow")}</span>
-        </button>
-        <button class="suggestion" data-suggest="evaluate">
-          <span class="s-icon">${icon("search")}</span>
-          <b>Evaluate S1–S3</b>
-          <span>Run every supplier against every requirement with evidence and regulation citations.</span>
-          <span class="arrow">${icon("arrow")}</span>
-        </button>
-        <button class="suggestion" data-suggest="report">
-          <span class="s-icon">${icon("report")}</span>
-          <b>Compile the report</b>
-          <span>Build the evidence-backed, advisory report for officer review.</span>
-          <span class="arrow">${icon("arrow")}</span>
-        </button>
-      </div>
+      <div class="suggestions">${cards}</div>
     </div>`;
   bindSuggestions();
   const jump = document.querySelector("[data-jump]");
@@ -835,6 +1228,9 @@ function setEmpty(data = null) {
       document.querySelector(".inspector")?.scrollTo({ top: 0, behavior: "smooth" });
     };
   }
+  document.querySelectorAll("[data-upload-tender]").forEach((button) => { button.onclick = openTenderUpload; });
+  document.querySelectorAll("[data-upload-supplier]").forEach((button) => { button.onclick = openSupplierUpload; });
+  document.querySelectorAll("[data-upload-regulation]").forEach((button) => { button.onclick = openRegulationUpload; });
 }
 
 function appendUser(text) {
@@ -883,19 +1279,39 @@ function startRun() {
     currentGroup: null,
     runningEl: null,
     total: 0,
-    done: 0
+    done: 0,
+    startedAt: performance.now(),
+    persisted: false
   };
   state.run = run;
   scrollFeed();
   return run;
 }
 
+function formatDuration(ms) {
+  const value = Number(ms);
+  if (!Number.isFinite(value) || value < 0) return "";
+  if (value < 1000) return `${Math.round(value)} ms`;
+  if (value < 60000) return `${(value / 1000).toFixed(1)} s`;
+  const minutes = Math.floor(value / 60000);
+  const seconds = Math.round((value % 60000) / 1000);
+  return `${minutes}m ${seconds}s`;
+}
+
+function setStepTime(element, ms) {
+  const target = element?.querySelector("[data-step-time]");
+  if (target) target.textContent = formatDuration(ms);
+}
+
 function markRunningDone() {
   if (!state.run || !state.run.runningEl) return;
-  const iconEl = state.run.runningEl.querySelector(".s-icon");
+  const element = state.run.runningEl;
+  const iconEl = element.querySelector(".s-icon");
   if (iconEl) iconEl.innerHTML = icon("check");
-  state.run.runningEl.classList.remove("running");
-  state.run.runningEl.classList.add("done");
+  if (element._timer) clearInterval(element._timer);
+  if (element._startedAt) setStepTime(element, performance.now() - element._startedAt);
+  element.classList.remove("running");
+  element.classList.add("done");
   state.run.runningEl = null;
 }
 
@@ -906,7 +1322,12 @@ function addStep(text, detail = "", kind = "") {
   element.className = `step running ${kind}`.trim();
   element.innerHTML = `
     <span class="s-icon">${icon("clock", "spin")}</span>
-    <span class="s-text">${esc(text)}${detail ? `<small>${esc(detail)}</small>` : ""}</span>`;
+    <span class="s-text">${esc(text)}${detail ? `<small>${esc(detail)}</small>` : ""}</span>
+    <span class="step-time" data-step-time>0 ms</span>`;
+  element._startedAt = performance.now();
+  element._timer = setInterval(() => {
+    setStepTime(element, performance.now() - element._startedAt);
+  }, 200);
   state.run.steps.appendChild(element);
   state.run.runningEl = element;
   scrollFeed();
@@ -976,6 +1397,7 @@ function addCheckRow(data) {
       <span class="check-text">${esc(truncate(data.req_text || "Requirement", 74))}</span>
       <span class="pill ${esc(verdict)}">${esc(verdict)}</span>
       ${confidence ? `<span class="check-conf">${confidence}</span>` : ""}
+      ${data.elapsed_ms ? `<span class="check-time">${formatDuration(data.elapsed_ms)}</span>` : ""}
       ${data.escalated ? '<span class="esc-dot" title="Escalated"></span>' : ""}
       <span class="check-chev">${icon("chevron")}</span>
     </summary>
@@ -995,7 +1417,7 @@ function addGroupSummary(data) {
   group.sub.textContent = `${counts.met || 0} met · ${counts.missing || 0} missing · ${counts.unclear || 0} unclear`;
   const summary = document.createElement("div");
   summary.className = "group-summary";
-  summary.innerHTML = `<span class="dot"></span><span>${esc(data.supplier)} complete — ${counts.met || 0} met, ${counts.missing || 0} missing, ${counts.unclear || 0} unclear</span>`;
+  summary.innerHTML = `<span class="dot"></span><span>${esc(data.supplier)} complete — ${counts.met || 0} met, ${counts.missing || 0} missing, ${counts.unclear || 0} unclear</span>${data.elapsed_ms ? `<span style="margin-left:auto;color:var(--muted-2);font-size:10px">${formatDuration(data.elapsed_ms)}</span>` : ""}`;
   group.steps.appendChild(summary);
 }
 
@@ -1006,13 +1428,20 @@ function handleAgentEvent(extra) {
     const info = data || {};
     if (info.stage === "extraction") {
       addStep("Reading the tender", "Extracting requirements, categories and evidence needed.");
+      logEvent("info", "Reading the tender", "Extracting requirements and eligibility criteria");
     } else if (info.stage === "planning") {
       addStep("Planning the evaluation", `${info.total || 0} checks across ${(info.suppliers || []).join(", ")}.`);
       updateProgress(0, info.total || 0);
     } else if (info.stage === "check") {
       addCheckRow(info);
+      logEvent(
+        "debug",
+        `Check ${info.supplier} ${info.req_id}: ${info.verdict}`,
+        `${info.judgement_mode === "rule" ? "rule-based" : "model"} · confidence ${info.confidence ?? "?"} · ${formatDuration(info.elapsed_ms)}`
+      );
     } else if (info.stage === "supplier_complete") {
       addGroupSummary(info);
+      logEvent("debug", `${info.supplier} checks complete`, `${info.counts?.met || 0} met · ${info.counts?.missing || 0} missing · ${info.counts?.unclear || 0} unclear · ${formatDuration(info.elapsed_ms)}`);
     } else if (info.supplier && !info.stage) {
       markRunningDone();
     } else {
@@ -1020,14 +1449,21 @@ function handleAgentEvent(extra) {
     }
   } else if (kind === "tool") {
     const tool = (data && data.tool) || text || "Tool";
-    addStep(text || `Tool completed: ${tool}`, "");
+    const step = addStep(text || `Tool completed: ${tool}`, "");
+    if (data && data.elapsed_ms) {
+      markRunningDone();
+      setStepTime(step, data.elapsed_ms);
+    }
+    logEvent("debug", `Tool: ${tool}`, data?.elapsed_ms ? formatDuration(data.elapsed_ms) : "");
   } else if (kind === "error") {
+    logEvent("error", text || "Agent error");
     markRunningDone();
     const element = document.createElement("div");
     element.className = "step error";
     element.innerHTML = `<span class="s-icon">${icon("alert")}</span><span class="s-text">${esc(text || "Something went wrong")}</span>`;
     if (state.run) state.run.steps.appendChild(element);
   } else if (kind === "final") {
+    logEvent("success", "Agent response ready", data?.elapsed_ms ? formatDuration(data.elapsed_ms) : "");
     finishRun(text || "", data || {});
   }
 }
@@ -1037,7 +1473,8 @@ function finishRun(text, data) {
   markRunningDone();
   const run = state.run;
   run.status.classList.add("done");
-  run.statusText.textContent = "Complete";
+  const totalMs = data.elapsed_ms || (performance.now() - run.startedAt);
+  run.statusText.textContent = `Complete · ${formatDuration(totalMs)}`;
   if (run.total) updateProgress(run.total, run.total);
   else {
     run.progress.textContent = "done";
@@ -1059,6 +1496,16 @@ function finishRun(text, data) {
       '<span class="pill red">Guardrail</span>'
     );
   }
+  if (!run.persisted && text) {
+    run.persisted = true;
+    persistMessage("assistant", text, {
+      runId: data.run_id,
+      counts: data.verdicts,
+      openItems: data.open_items,
+      elapsedMs: data.elapsed_ms,
+      errors: data.errors || []
+    });
+  }
   scrollFeed();
 }
 
@@ -1069,12 +1516,23 @@ async function sendMessage(textOverride) {
   if (!text) return;
   input.value = "";
   input.style.height = "24px";
+  const streamStartedAt = performance.now();
+  logEvent("info", "Chat started", truncate(text, 220));
   state.busy = true;
   $("send").disabled = true;
   $("run-pill").textContent = "Running";
-  $("feed").innerHTML = "";
+  let conversation = activeConversation();
+  if (!conversation) {
+    conversation = createConversation(state.tenderId);
+    state.activeConversationId = conversation.id;
+  }
+  if ($("feed").querySelector(".empty")) $("feed").innerHTML = "";
   appendUser(text);
+  persistMessage("user", text);
   startRun();
+  const history = (activeConversation()?.messages || [])
+    .slice(-12)
+    .map((message) => ({ role: message.role, content: truncate(message.content, 6000) }));
   let finalText = "";
   try {
     const response = await fetch("/v1/chat/completions", {
@@ -1082,7 +1540,7 @@ async function sendMessage(textOverride) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         model: "procurement-agent",
-        messages: [{ role: "user", content: text }],
+        messages: history,
         stream: true,
         user: "ui-officer"
       })
@@ -1117,6 +1575,7 @@ async function sendMessage(textOverride) {
       finishRun(finalText, {});
     }
   } catch (error) {
+    logEvent("error", "Chat failed", error.message);
     markRunningDone();
     const run = state.run;
     if (run) {
@@ -1131,6 +1590,7 @@ async function sendMessage(textOverride) {
       run.foot.hidden = false;
     }
   } finally {
+    logEvent("info", "Chat stream closed", formatDuration(performance.now() - streamStartedAt));
     state.busy = false;
     $("send").disabled = false;
     $("run-pill").textContent = "Ready";
@@ -1139,16 +1599,42 @@ async function sendMessage(textOverride) {
   }
 }
 
+function supplierListText() {
+  const labels = (state.data?.suppliers || []).map((supplier) => supplier.label).filter(Boolean);
+  if (!labels.length) return "";
+  if (labels.length === 1) return labels[0];
+  if (labels.length === 2) return `${labels[0]} and ${labels[1]}`;
+  return `${labels.slice(0, -1).join(", ")} and ${labels[labels.length - 1]}`;
+}
+
+function promptFor(kind) {
+  const tenderId = state.tenderId || state.data?.tender_id;
+  if (!tenderId || !state.data?.tender) {
+    toast("Upload a tender first");
+    return null;
+  }
+  if (kind === "summarise") return `Summarise the requirements for tender ${tenderId}`;
+  if (kind === "report") return `generate report for tender ${tenderId}`;
+  if (kind === "audit") return `audit for ${tenderId}`;
+  if (kind === "evaluate") {
+    const suppliers = supplierListText();
+    if (!suppliers) {
+      toast("Upload at least one supplier submission first");
+      return null;
+    }
+    return `Evaluate suppliers ${suppliers} against tender ${tenderId}`;
+  }
+  return null;
+}
+
+function runAction(kind) {
+  const prompt = promptFor(kind);
+  if (prompt) sendMessage(prompt);
+}
+
 function bindSuggestions() {
   document.querySelectorAll("[data-suggest]").forEach((button) => {
-    button.onclick = () => {
-      const prompts = {
-        summarise: "Summarise the requirements for tender T-001",
-        evaluate: "Evaluate suppliers S1 to S3 against tender T-001",
-        report: "generate report for tender T-001"
-      };
-      sendMessage(prompts[button.dataset.suggest] || "");
-    };
+    button.onclick = () => runAction(button.dataset.suggest);
   });
 }
 
@@ -1160,6 +1646,9 @@ function statCard(label, value, cls) {
 function renderStats(data) {
   const counts = data.counts || {};
   const open = (data.queue || []).filter((item) => item.status === "open").length;
+  const suppliers = supplierListText();
+  const evaluateChip = $("evaluate-chip");
+  if (evaluateChip) evaluateChip.textContent = suppliers ? `Evaluate ${suppliers}` : "Evaluate suppliers";
   $("stats").innerHTML = [
     statCard("Met", counts.met || 0, "met"),
     statCard("Missing", counts.missing || 0, "missing"),
@@ -1170,12 +1659,20 @@ function renderStats(data) {
   $("n-findings").textContent = (data.findings || []).length ? `(${(data.findings || []).length})` : "";
   $("n-reports").textContent = (data.reports || []).length ? `(${(data.reports || []).length})` : "";
   $("n-audit").textContent = (data.audit?.entries || []).length ? `(${(data.audit.entries || []).length})` : "";
+  const logCount = (data.audit?.entries || []).length + state.clientLogs.length;
+  $("n-logs").textContent = logCount ? `(${logCount})` : "";
   const total = (data.findings || []).length;
   $("findings-pill").textContent = total ? `${total} findings` : "No findings yet";
   if (data.tender) {
     $("tender-title").textContent = data.tender.title;
     $("tender-sub").textContent = `${data.tender.id} · ${data.requirements || 0} requirements · ${(data.suppliers || []).length} suppliers`;
     $("crumb-tender").textContent = `Tender ${data.tender.id}`;
+    $("upload-supplier").disabled = false;
+  } else {
+    $("tender-title").textContent = "No tender selected";
+    $("tender-sub").textContent = "Upload a tender PDF to begin";
+    $("crumb-tender").textContent = "No tender";
+    $("upload-supplier").disabled = true;
   }
 }
 
@@ -1270,7 +1767,7 @@ function renderAudit(data) {
 
 function renderTab() {
   const data = state.data || {};
-  for (const name of ["review", "findings", "reports", "audit"]) {
+  for (const name of ["review", "findings", "reports", "audit", "logs"]) {
     const pane = $(`pane-${name}`);
     if (pane) pane.hidden = name !== state.activeTab;
   }
@@ -1281,6 +1778,7 @@ function renderTab() {
   if (state.activeTab === "findings") renderFindings(data);
   if (state.activeTab === "reports") renderReports(data);
   if (state.activeTab === "audit") renderAudit(data);
+  if (state.activeTab === "logs") renderLogs();
 }
 
 function renderWorkspace(data) {
@@ -1293,16 +1791,33 @@ function renderWorkspace(data) {
 
 async function loadState() {
   try {
-    const response = await api(`/ui/api/state?tender_id=${encodeURIComponent(state.tenderId)}`);
+    const url = state.tenderId
+      ? `/ui/api/state?tender_id=${encodeURIComponent(state.tenderId)}`
+      : "/ui/api/state";
+    const response = await api(url);
     const data = await response.json();
     state.data = data;
-    state.tenderId = data.tender_id || state.tenderId;
+    const conversation = activeConversation();
+    if (data.tender) {
+      state.tenderId = data.tender.id;
+      if (conversation && conversation.tenderId !== data.tender.id) {
+        conversation.tenderId = data.tender.id;
+        touchConversation(conversation);
+      }
+    } else if (!data.tenders?.length) {
+      state.tenderId = null;
+      if (conversation && conversation.tenderId) {
+        conversation.tenderId = null;
+        touchConversation(conversation);
+      }
+    }
     renderWorkspace(data);
     renderTenderSelect(data);
     if (!state.run && $("feed").querySelector(".empty")) {
       setEmpty(data);
     }
   } catch (error) {
+    logEvent("error", "State refresh failed", error.message);
     toast(`Could not refresh: ${error.message}`);
   }
 }
@@ -1330,6 +1845,7 @@ async function decide(itemId, decision) {
       method: "POST",
       body: JSON.stringify({ item_id: itemId, decision, reason })
     });
+    logEvent("success", decision === "approved" ? "Review item approved" : "Review item rejected", itemId);
     toast(decision === "approved" ? "Review item approved" : "Review item rejected");
     await loadState();
   } catch (error) {
@@ -1388,14 +1904,33 @@ async function loadHealth() {
   try {
     const response = await api("/health");
     const data = await response.json();
-    const ok = data.checks?.database?.status === "ok" && data.checks?.audit_chain?.status === "ok";
-    $("status-dot").className = `dot ${ok ? "ok" : "bad"}`;
-    $("status-text").textContent = ok ? "Agent online" : "Attention needed";
+    state.health = data.checks || {};
+    const dbOk = data.checks?.database?.status === "ok";
+    const auditOk = data.checks?.audit_chain?.status === "ok";
+    const modelOk = data.checks?.litellm?.status === "ok";
+    const online = dbOk && auditOk && modelOk;
+    $("status-dot").className = `dot ${online ? "ok" : "bad"}`;
+    $("status-text").textContent = online
+      ? "Agent online"
+      : modelOk ? "Agent offline" : "Model offline";
     $("status-text").title = JSON.stringify(data.checks || {}, null, 2);
+    $("status-text").dataset.online = online ? "true" : "false";
+    if (state.lastOnline !== online) {
+      logEvent(online ? "success" : "warn", online ? "Agent online" : "Agent offline", state.health?.litellm?.detail || "");
+      state.lastOnline = online;
+    }
+    if (state.activeTab === "logs") renderLogs();
   } catch (error) {
+    state.health = { error: String(error) };
     $("status-dot").className = "dot bad";
-    $("status-text").textContent = "Offline";
+    $("status-text").textContent = "Agent offline";
     $("status-text").title = String(error);
+    $("status-text").dataset.online = "false";
+    if (state.lastOnline !== false) {
+      logEvent("error", "Health check failed", String(error));
+      state.lastOnline = false;
+    }
+    if (state.activeTab === "logs") renderLogs();
   }
 }
 
@@ -1410,33 +1945,198 @@ async function loadInfo() {
   }
 }
 
-async function seedDemo() {
-  const button = $("seed");
-  button.disabled = true;
-  const original = button.innerHTML;
-  button.innerHTML = `${icon("refresh", "spin")} Seeding…`;
-  try {
-    await api("/ui/api/seed", { method: "POST" });
-    toast("Demo data seeded");
-    await loadState();
-    setEmpty(state.data);
-  } catch (error) {
-    toast(`Seed failed: ${error.message}`);
-  } finally {
-    button.disabled = false;
-    button.innerHTML = original;
-    setIcons();
+function openModal(html) {
+  const overlay = document.createElement("div");
+  overlay.className = "modal-overlay";
+  overlay.innerHTML = `<div class="modal">${html}</div>`;
+  document.body.appendChild(overlay);
+  overlay.addEventListener("click", (event) => {
+    if (event.target === overlay) overlay.remove();
+  });
+  const onKey = (event) => {
+    if (event.key === "Escape") {
+      overlay.remove();
+      document.removeEventListener("keydown", onKey);
+    }
+  };
+  document.addEventListener("keydown", onKey);
+  return overlay;
+}
+
+function nextTenderId() {
+  const numbers = (state.data?.tenders || [])
+    .map((tender) => {
+      const match = String(tender.id || "").match(/(\d+)/);
+      return match ? Number(match[1]) : 0;
+    });
+  const next = Math.max(0, ...numbers) + 1;
+  return `T-${String(next).padStart(3, "0")}`;
+}
+
+function formError(overlay, message) {
+  const target = overlay.querySelector(".form-error");
+  if (target) target.textContent = message;
+}
+
+async function postForm(url, formData) {
+  const response = await fetch(url, { method: "POST", body: formData });
+  let data = {};
+  try { data = await response.json(); } catch (_) { data = {}; }
+  if (!response.ok) {
+    const detail = Array.isArray(data.detail) ? JSON.stringify(data.detail) : data.detail;
+    throw new Error(detail || `HTTP ${response.status}`);
   }
+  return data;
+}
+
+function openTenderUpload() {
+  const overlay = openModal(`
+    <h3>Upload a tender</h3>
+    <div class="m-sub">Upload a tender PDF, TXT or MD file. The agent extracts requirements when you ask it to.</div>
+    <div class="form-field"><label>Tender ID</label><input id="up-tender-id" value="${esc(nextTenderId())}" /></div>
+    <div class="form-field"><label>Title</label><input id="up-tender-title" placeholder="e.g. Supply of solar-powered water pumps" /></div>
+    <div class="form-field"><label>Document</label><input id="up-tender-file" type="file" accept=".pdf,.txt,.md" /></div>
+    <div class="form-error"></div>
+    <div class="m-actions"><button class="cancel" type="button">Cancel</button><button class="confirm" type="button" id="up-submit">Upload tender</button></div>`);
+  const fileInput = overlay.querySelector("#up-tender-file");
+  const titleInput = overlay.querySelector("#up-tender-title");
+  fileInput.onchange = () => {
+    const file = fileInput.files[0];
+    if (file && !titleInput.value.trim()) {
+      titleInput.value = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ");
+    }
+  };
+  overlay.querySelector(".cancel").onclick = () => overlay.remove();
+  overlay.querySelector("#up-submit").onclick = async () => {
+    const button = overlay.querySelector("#up-submit");
+    const file = fileInput.files[0];
+    if (!file) return formError(overlay, "Choose a tender document.");
+    const tenderId = overlay.querySelector("#up-tender-id").value.trim();
+    const title = titleInput.value.trim();
+    if (!tenderId) return formError(overlay, "Tender ID is required.");
+    if (!title) return formError(overlay, "Title is required.");
+    const form = new FormData();
+    form.append("file", file);
+    form.append("tender_id", tenderId);
+    form.append("title", title);
+    button.disabled = true;
+    button.textContent = "Uploading…";
+    logEvent("info", "Uploading tender", `${tenderId} · ${file.name}`);
+    try {
+      const data = await postForm("/ui/api/tenders", form);
+      overlay.remove();
+      logEvent("success", "Tender uploaded", `${data.tender.id} · ${data.document.passages} passages`);
+      toast("Tender uploaded");
+      const conversation = createConversation(data.tender.id, data.tender.title);
+      state.activeConversationId = conversation.id;
+      state.tenderId = data.tender.id;
+      state.run = null;
+      renderConversation(conversation);
+      renderConversationList();
+      await loadState();
+      await loadHealth();
+    } catch (error) {
+      button.disabled = false;
+      button.textContent = "Upload tender";
+      logEvent("error", "Tender upload failed", error.message);
+      formError(overlay, error.message);
+    }
+  };
+}
+
+function openSupplierUpload() {
+  if (!state.data?.tender) {
+    toast("Upload a tender first");
+    return;
+  }
+  const tender = state.data.tender;
+  const overlay = openModal(`
+    <h3>Upload supplier submission</h3>
+    <div class="m-sub">Add a supplier to <b>${esc(tender.id)} — ${esc(tender.title)}</b>. You can select several files.</div>
+    <div class="form-field"><label>Supplier name</label><input id="up-supplier-name" placeholder="e.g. Example Water Systems Ltd" /></div>
+    <div class="form-field"><label>Submission documents</label><input id="up-supplier-files" type="file" accept=".pdf,.txt,.md" multiple /></div>
+    <div class="form-error"></div>
+    <div class="m-actions"><button class="cancel" type="button">Cancel</button><button class="confirm" type="button" id="up-submit">Add supplier</button></div>`);
+  const nameInput = overlay.querySelector("#up-supplier-name");
+  const filesInput = overlay.querySelector("#up-supplier-files");
+  overlay.querySelector(".cancel").onclick = () => overlay.remove();
+  overlay.querySelector("#up-submit").onclick = async () => {
+    const button = overlay.querySelector("#up-submit");
+    const name = nameInput.value.trim();
+    if (!name) return formError(overlay, "Supplier name is required.");
+    if (!filesInput.files.length) return formError(overlay, "Choose at least one submission document.");
+    const form = new FormData();
+    form.append("tender_id", tender.id);
+    form.append("name", name);
+    for (const file of filesInput.files) form.append("files", file);
+    button.disabled = true;
+    button.textContent = "Uploading…";
+    logEvent("info", "Uploading supplier", `${tender.id} · ${name}`);
+    try {
+      const data = await postForm("/ui/api/suppliers", form);
+      overlay.remove();
+      logEvent("success", "Supplier uploaded", `${data.supplier.label} · ${data.documents.length} document(s)`);
+      if (data.errors?.length) logEvent("warn", "Some supplier files were rejected", data.errors.join("; "));
+      toast(data.errors?.length ? "Supplier added with warnings" : "Supplier added");
+      await loadState();
+    } catch (error) {
+      button.disabled = false;
+      button.textContent = "Add supplier";
+      logEvent("error", "Supplier upload failed", error.message);
+      formError(overlay, error.message);
+    }
+  };
+}
+
+function openRegulationUpload() {
+  const overlay = openModal(`
+    <h3>Upload a regulation</h3>
+    <div class="m-sub">Add an official regulation PDF to the retrieval corpus. Citations come only from uploaded regulation text.</div>
+    <div class="form-field"><label>Title</label><input id="up-reg-title" placeholder="e.g. Public Procurement and Asset Disposal Act" /></div>
+    <div class="form-field"><label>Document</label><input id="up-reg-file" type="file" accept=".pdf,.txt,.md" /></div>
+    <div class="form-error"></div>
+    <div class="m-actions"><button class="cancel" type="button">Cancel</button><button class="confirm" type="button" id="up-submit">Upload regulation</button></div>`);
+  const titleInput = overlay.querySelector("#up-reg-title");
+  const fileInput = overlay.querySelector("#up-reg-file");
+  fileInput.onchange = () => {
+    const file = fileInput.files[0];
+    if (file && !titleInput.value.trim()) titleInput.value = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ");
+  };
+  overlay.querySelector(".cancel").onclick = () => overlay.remove();
+  overlay.querySelector("#up-submit").onclick = async () => {
+    const button = overlay.querySelector("#up-submit");
+    const file = fileInput.files[0];
+    if (!file) return formError(overlay, "Choose a regulation document.");
+    const form = new FormData();
+    form.append("file", file);
+    form.append("title", titleInput.value.trim());
+    button.disabled = true;
+    button.textContent = "Uploading…";
+    logEvent("info", "Uploading regulation", file.name);
+    try {
+      const data = await postForm("/ui/api/regulations", form);
+      overlay.remove();
+      logEvent("success", "Regulation uploaded", `${data.title} · ${data.passages} passages`);
+      toast(data.duplicate ? "Regulation already indexed" : "Regulation uploaded");
+      await loadState();
+    } catch (error) {
+      button.disabled = false;
+      button.textContent = "Upload regulation";
+      logEvent("error", "Regulation upload failed", error.message);
+      formError(overlay, error.message);
+    }
+  };
 }
 
 function boot() {
   setIcons();
   renderTenderSelect({ tenders: [], tender_id: state.tenderId });
-  setEmpty();
+  loadConversations();
+  renderConversationList();
   bindSuggestions();
   $("quick-list").innerHTML = [
     ["summarise", "doc", "Summarise the tender", "Requirements and eligibility criteria"],
-    ["evaluate", "search", "Evaluate suppliers", "Run all S1–S3 requirement checks"],
+    ["evaluate", "search", "Evaluate suppliers", "Run all supplier requirement checks"],
     ["report", "report", "Compile the report", "Evidence-backed advisory report"],
     ["audit", "shield", "Inspect the audit trail", "Hash-chained actions and decisions"]
   ].map(([key, ico, title, sub]) => `
@@ -1445,15 +2145,7 @@ function boot() {
       <span class="qi-text">${esc(title)}<span>${esc(sub)}</span></span>
     </button>`).join("");
   $("quick-list").querySelectorAll("[data-quick]").forEach((button) => {
-    button.onclick = () => {
-      const prompts = {
-        summarise: "Summarise the requirements for tender T-001",
-        evaluate: "Evaluate suppliers S1 to S3 against tender T-001",
-        report: "generate report for tender T-001",
-        audit: "audit for T-001"
-      };
-      sendMessage(prompts[button.dataset.quick]);
-    };
+    button.onclick = () => runAction(button.dataset.quick);
   });
   document.querySelectorAll(".segmented button").forEach((button) => {
     button.onclick = () => {
@@ -1462,16 +2154,43 @@ function boot() {
     };
   });
   $("tender-select").onchange = (event) => {
-    state.tenderId = event.target.value;
+    if (state.busy) {
+      event.target.value = state.tenderId;
+      toast("Wait for the current run to finish");
+      return;
+    }
+    const value = event.target.value;
+    const conversation = activeConversation();
+    if (conversation && conversation.messages?.length) {
+      const next = createConversation(value, `Tender ${value}`);
+      state.activeConversationId = next.id;
+      renderConversation(next);
+      renderConversationList();
+    } else if (conversation) {
+      conversation.tenderId = value;
+      touchConversation(conversation);
+    }
+    state.tenderId = value;
+    state.run = null;
     loadState();
   };
-  $("new-run").onclick = () => {
+  $("new-chat").onclick = () => {
+    if (state.busy) {
+      toast("Wait for the current run to finish");
+      return;
+    }
+    const conversation = createConversation(state.tenderId, "New conversation");
+    state.activeConversationId = conversation.id;
     state.run = null;
-    setEmpty();
+    renderConversation(conversation);
+    renderConversationList();
     $("message").focus();
+    logEvent("info", "New conversation created", conversation.tenderId || "No tender");
   };
   $("refresh").onclick = async () => { await loadState(); await loadHealth(); toast("Updated"); };
-  $("seed").onclick = seedDemo;
+  $("upload-tender").onclick = openTenderUpload;
+  $("upload-supplier").onclick = openSupplierUpload;
+  $("upload-regulation").onclick = openRegulationUpload;
   $("send").onclick = () => sendMessage();
   $("message").addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !event.shiftKey) {
@@ -1484,18 +2203,14 @@ function boot() {
     target.style.height = "24px";
     target.style.height = `${Math.min(target.scrollHeight, 140)}px`;
   });
+  renderConversation(activeConversation());
   loadState();
   loadHealth();
   loadInfo();
+  setInterval(loadHealth, 10000);
   const autorun = new URLSearchParams(location.search).get("autorun");
   if (autorun) {
-    const prompts = {
-      summarise: "Summarise the requirements for tender T-001",
-      evaluate: "Evaluate suppliers S1 to S3 against tender T-001",
-      report: "generate report for tender T-001",
-      audit: "audit for T-001"
-    };
-    setTimeout(() => sendMessage(prompts[autorun] || autorun), 500);
+    setTimeout(() => runAction(autorun), 600);
   }
 }
 

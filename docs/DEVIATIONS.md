@@ -40,8 +40,11 @@ SearXNG:
   CPU; the full stack uses `nomic-embed-text` through Ollama.
 - Web lookup is disabled in demo mode.
 - `BIDBOX_DEMO_FAST=true` pre-extracts the synthetic requirements from the ground-truth
-  file and applies deterministic evidence rules before any model call. This keeps the
-  local walkthrough responsive; production mode still uses the model for judgement.
+  file for tender `T-001` only and applies deterministic evidence rules there. Uploaded
+  tenders use the model for extraction and judgement. This keeps the synthetic walkthrough
+  responsive while real uploads exercise the full model path.
+- The UI keeps conversation history in browser `localStorage`; the server itself remains
+  stateless. Upload endpoints under `/ui/api/*` are unauthenticated and localhost-only.
 
 The full stack remains in `deployment/docker-compose.yml` for the blueprint architecture.
 The built-in UI's `/ui/api/*` routes are unauthenticated and intended for localhost only.

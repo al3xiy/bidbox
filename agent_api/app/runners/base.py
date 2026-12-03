@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Any, Protocol
@@ -129,14 +130,20 @@ class BaseToolLoopRunner:
                     data={"tool": call.name, "arguments": call.arguments},
                 )
                 try:
+                    started = time.perf_counter()
                     tool_result = await self.registry.execute(
                         call.name, call.arguments, context
                     )
+                    elapsed_ms = round((time.perf_counter() - started) * 1000)
                     content = tool_result.content
                     yield AgentEvent(
                         kind="tool",
                         text=f"{call.name} completed",
-                        data={"tool": call.name, "result": tool_result.data},
+                        data={
+                            "tool": call.name,
+                            "result": tool_result.data,
+                            "elapsed_ms": elapsed_ms,
+                        },
                     )
                 except Exception as exc:  # feed errors back to the model
                     content = f"Tool error: {exc}"

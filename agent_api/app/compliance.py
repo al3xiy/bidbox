@@ -145,7 +145,7 @@ class ComplianceChecker:
         else:
             deterministic = (
                 self._rule_verdict(requirement, all_passages)
-                if self.settings.demo_fast
+                if self.settings.demo_fast and tender_id == "T-001"
                 else None
             )
             if deterministic is not None:
