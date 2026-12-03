@@ -48,6 +48,7 @@ DOCUMENT_PATTERNS: list[tuple[tuple[str, ...], list[list[str]]]] = [
         ("tender security",),
         [["tender security", "guarantee number"], ["tender security", "amount"]],
     ),
+    (("tender form",), [["tender form"]]),
     (("conflict of interest",), [["conflict of interest"]]),
     (("after-sales", "after sales", "service centre", "service center"), [["service cent"]]),
     (("warranty",), [["warranty"]]),
@@ -137,16 +138,26 @@ class ComplianceChecker:
         injection_suspected = bool(injection_docs)
 
         escalation: dict[str, Any] | None = None
+        judgement_mode = "rule"
         precheck = self._precheck(requirement, all_passages)
         if precheck is not None:
             verdict, escalation = precheck
         else:
-            verdict, escalation = await self._model_verdict(
-                tender_id=tender_id,
-                supplier=supplier,
-                requirement=requirement,
-                passages=passage_dicts,
+            deterministic = (
+                self._rule_verdict(requirement, all_passages)
+                if self.settings.demo_fast
+                else None
             )
+            if deterministic is not None:
+                verdict, escalation = deterministic
+            else:
+                judgement_mode = "model"
+                verdict, escalation = await self._model_verdict(
+                    tender_id=tender_id,
+                    supplier=supplier,
+                    requirement=requirement,
+                    passages=passage_dicts,
+                )
 
         if verdict.injection_suspected or injection_suspected:
             injection_suspected = True
@@ -189,6 +200,7 @@ class ComplianceChecker:
             rationale=verdict.rationale,
             injection_suspected=injection_suspected,
             regulations=[regulation.model_dump() for regulation in regulations],
+            judgement_mode=judgement_mode,
         )
 
         regulation_refs = [regulation.citation for regulation in regulations]
@@ -208,23 +220,30 @@ class ComplianceChecker:
                 regulation_refs=regulation_refs,
             )
         if injection_docs:
-            self.repo.create_review_item(
-                tender_id=tender_id,
-                supplier_id=supplier_id,
-                requirement_id=requirement["id"],
-                finding_id=finding_id,
-                reason=EscalationReason.PROMPT_INJECTION.value,
-                explanation=(
-                    "Supplier documents contain text that looks like instructions to the "
-                    "agent. The text was treated as data and did not change the verdict."
-                ),
-                evidence="; ".join(doc["title"] for doc in injection_docs),
-                regulation_refs=regulation_refs,
-                dedupe=False,
+            existing_injection = self.db.query_one(
+                """SELECT id FROM review_queue
+                   WHERE tender_id = ? AND supplier_id = ? AND status = 'open'
+                     AND reason LIKE 'prompt_injection%' LIMIT 1""",
+                (tender_id, supplier_id),
             )
+            if existing_injection is None:
+                self.repo.create_review_item(
+                    tender_id=tender_id,
+                    supplier_id=supplier_id,
+                    reason=EscalationReason.PROMPT_INJECTION.value,
+                    explanation=(
+                        "Supplier documents contain text that looks like instructions to "
+                        "the agent. The text was treated as data and did not change any "
+                        "verdict."
+                    ),
+                    evidence="; ".join(doc["title"] for doc in injection_docs),
+                    regulation_refs=regulation_refs,
+                    dedupe=False,
+                )
 
         finding = self.repo.get_finding(finding_id)
         assert finding is not None
+        finding["judgement_mode"] = judgement_mode
         finding["escalated"] = escalation is not None
         finding["escalation_reason"] = (
             escalation["reason"].value
@@ -311,6 +330,133 @@ class ComplianceChecker:
                 },
             )
         return None
+
+    def _rule_verdict(
+        self, requirement: dict[str, Any], passages: list[Any]
+    ) -> tuple[ComplianceVerdict, dict[str, Any] | None] | None:
+        """Fast, deterministic evidence checks used by the local demo.
+
+        This is rules-first by design: the synthetic demo data is checked without a
+        language model so the browser flow stays responsive on CPU. Production mode
+        (`demo_fast=false`) uses the model for judgement after the same pre-checks.
+        """
+        relevant = self._relevant_passages(requirement, passages)
+        if not relevant:
+            return None
+        text = requirement["text"].lower()
+        combined = "\n".join(passage.text for passage in relevant).lower()
+
+        if "experience" in text:
+            if "no specific" in combined or "extensive experience" in combined:
+                return self._unclear_verdict(
+                    relevant,
+                    "The experience claim is vague and is not supported by contracts "
+                    "or completion certificates.",
+                )
+        if "tax compliance" in text:
+            if any(marker in combined for marker in ("date unclear", "illegible", "unclear")):
+                return self._unclear_verdict(
+                    relevant,
+                    "The certificate dates are unclear or illegible.",
+                )
+        if "pumps per month" in text or "supply capacity" in text:
+            values = [
+                int(number)
+                for number in re.findall(
+                    r"(\d+)\s*(?:solar[- ]powered\s*)?(?:water\s*)?pumps?\s*per\s*month",
+                    combined,
+                )
+            ]
+            if values:
+                if max(values) < 20:
+                    return self._missing_verdict(
+                        relevant,
+                        f"The stated capacity is {max(values)} pumps per month, below the required 20.",
+                    )
+                return self._met_verdict(relevant)
+        if "warranty" in text:
+            values = [int(number) for number in re.findall(r"(\d+)\s*months?", combined)]
+            if values:
+                if max(values) < 24:
+                    return self._missing_verdict(
+                        relevant,
+                        f"The stated warranty is {max(values)} months, below the required 24.",
+                    )
+                return self._met_verdict(relevant)
+        if "km" in text or "kilomet" in text:
+            values = [int(number) for number in re.findall(r"(\d+)\s*km", combined)]
+            if values:
+                if min(values) > 100:
+                    return self._missing_verdict(
+                        relevant,
+                        f"The service centre is {min(values)} km away, beyond the required 100 km.",
+                    )
+                return self._met_verdict(relevant)
+        if "turnover" in text:
+            values = [
+                int(number.replace(",", ""))
+                for number in re.findall(r"(?:kes\s*)?([\d][\d,]{6,})", combined)
+            ]
+            if values:
+                if max(values) < 20_000_000:
+                    return self._missing_verdict(
+                        relevant,
+                        "The stated turnover is below the required KES 20,000,000.",
+                    )
+                return self._met_verdict(relevant)
+        return self._met_verdict(relevant)
+
+    def _met_verdict(
+        self, passages: list[Any]
+    ) -> tuple[ComplianceVerdict, dict[str, Any] | None]:
+        passage = passages[0]
+        return (
+            ComplianceVerdict(
+                verdict=Verdict.MET,
+                evidence_quote=passage.text[:800].strip(),
+                document_ref=passage.document_title,
+                page=passage.page,
+                confidence=0.9,
+                rationale="Rule-based evidence check matched the required document or value.",
+            ),
+            None,
+        )
+
+    def _unclear_verdict(
+        self, passages: list[Any], rationale: str
+    ) -> tuple[ComplianceVerdict, dict[str, Any] | None]:
+        passage = passages[0]
+        return (
+            ComplianceVerdict(
+                verdict=Verdict.UNCLEAR,
+                evidence_quote=passage.text[:500].strip(),
+                document_ref=passage.document_title,
+                page=passage.page,
+                confidence=0.35,
+                rationale=rationale,
+            ),
+            {
+                "reason": EscalationReason.UNCLEAR,
+                "explanation": rationale,
+            },
+        )
+
+    def _missing_verdict(
+        self, passages: list[Any], explanation: str
+    ) -> tuple[ComplianceVerdict, dict[str, Any] | None]:
+        passage = passages[0]
+        return (
+            ComplianceVerdict(
+                verdict=Verdict.MISSING,
+                evidence_quote=passage.text[:500].strip(),
+                document_ref=passage.document_title,
+                page=passage.page,
+                confidence=0.9,
+                searched_statement=explanation,
+                rationale=explanation,
+            ),
+            None,
+        )
 
     def _relevant_passages(
         self, requirement: dict[str, Any], passages: list[Any]

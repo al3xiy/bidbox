@@ -25,6 +25,35 @@ records the exact URLs and retrieval date in `data/regulations/README.md`.
 The PDFs are deliberately gitignored. A fresh clone must run the fetch script or be given
 the official files; no substitute legal text is committed.
 
+## 2026-12-03 — Optional two-service demo mode
+
+To make local demos simple, `deployment/compose.demo.yml` runs only Ollama and the Agent
+API. It deliberately omits Traefik, LibreChat, MongoDB, LiteLLM, the ChromaDB server and
+SearXNG:
+
+- The Agent API serves its own browser UI at `/`.
+- It calls Ollama's OpenAI-compatible `/v1` endpoint directly instead of going through
+  LiteLLM.
+- It uses an embedded persistent ChromaDB (`BIDBOX_CHROMA_PATH`) instead of a Chroma
+  server.
+- It uses deterministic hash embeddings so seeding the regulation corpus is instant on
+  CPU; the full stack uses `nomic-embed-text` through Ollama.
+- Web lookup is disabled in demo mode.
+- `BIDBOX_DEMO_FAST=true` pre-extracts the synthetic requirements from the ground-truth
+  file and applies deterministic evidence rules before any model call. This keeps the
+  local walkthrough responsive; production mode still uses the model for judgement.
+
+The full stack remains in `deployment/docker-compose.yml` for the blueprint architecture.
+The built-in UI's `/ui/api/*` routes are unauthenticated and intended for localhost only.
+
+## 2026-12-03 — vLLM not used
+
+The blueprint specifies Ollama, and the target host is CPU-only ARM. vLLM is primarily a
+GPU inference server, so it was not used. The Agent API only requires an OpenAI-compatible
+base URL; on a GPU host, point `BIDBOX_LITELLM_BASE_URL` at vLLM's OpenAI server and set
+`BIDBOX_CHAT_MODEL` to the served model. An embedding endpoint is still required (Ollama
+or another local embedding server). No cloud APIs are involved.
+
 ## 2026-12-03 — Host and model measurements
 
 Development and testing ran on an x86_64 Linux host with 4 CPUs and 7.1 GB RAM, not the

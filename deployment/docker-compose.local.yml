@@ -1,0 +1,22 @@
+# Local-only override: no Traefik/TLS, direct HTTP ports for the browser.
+#
+# Usage:
+#   cp .env.example .env
+#   # set DOMAIN=localhost and ALLOW_REGISTRATION=true for the first account
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
+#
+# Open http://localhost:3080 for LibreChat and http://localhost:8000/docs for the API.
+services:
+  traefik:
+    profiles: ["proxy"]
+
+  agent-api:
+    ports:
+      - "8000:8000"
+
+  librechat:
+    ports:
+      - "3080:3080"
+    environment:
+      DOMAIN_CLIENT: http://localhost:3080
+      DOMAIN_SERVER: http://localhost:3080

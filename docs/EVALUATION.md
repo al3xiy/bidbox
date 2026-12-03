@@ -12,7 +12,7 @@ Date: 2026-12-03. Host: 4 CPU x86_64, 7.1 GB RAM (development host, not the targ
 
 `cd agent_api && .venv/bin/python -m pytest -q`
 
-**30 passed in about 7 s.**
+**34 passed in about 10 s.**
 
 The tests cover:
 
@@ -32,6 +32,7 @@ The tests cover:
 | Retrieval | correct section retrieved; every regulation passage carries citation metadata |
 | Review queue | approve/reject require written reasons; decisions audited |
 | API | OpenAI-compatible stream, award refusal, workflow, auth, health |
+| Built-in demo UI | page served, findings/queue state, approve from UI, audit display |
 
 ### Retrieval comparison
 

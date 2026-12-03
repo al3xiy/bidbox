@@ -23,6 +23,8 @@ variables in `deployment/.env.example`.
 
 ## Routes
 
+- `GET /` and `/ui` — built-in lightweight demo UI (local only)
+- `GET /ui/api/state`, `POST /ui/api/seed`, `POST /ui/api/decision` — demo UI actions
 - `POST /v1/chat/completions` — OpenAI-compatible streaming chat
 - `GET /v1/models` — returns the single `procurement-agent` model
 - `GET /health` — dependency status

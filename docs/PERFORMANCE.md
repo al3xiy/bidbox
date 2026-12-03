@@ -15,7 +15,7 @@ The target host may be 2 cores / 12 GB. Record its real CPU and RAM with
 
 ## Automated tests
 
-- `pytest -q`: **30 passed in about 7 s** (deterministic test model, hash embedder, in-memory
+- `pytest -q`: **34 passed in about 10 s** (deterministic test model, hash embedder, in-memory
   vector store).
 - No model inference is involved in this number.
 

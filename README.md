@@ -25,10 +25,12 @@ Implemented and tested:
 - Review queue and deterministic officer commands (`approve`/`reject` require reasons)
 - Report generation with regulation-citation validation and advisory-only language
 - Baseline tool-calling runner and a Hermes adapter behind the same interface
+- Built-in browser demo UI: streaming chat, live tool actions, findings, review-queue
+  decisions, report downloads and audit status
 - Synthetic tender, three suppliers, adversarial prompt-injection file and ground truth
-- 30 automated tests covering the guardrails and phase gates
-- Docker Compose stack: Traefik, LibreChat, MongoDB, LiteLLM, Ollama, ChromaDB, SearXNG,
-  Agent API
+- 34 automated tests covering the guardrails, UI actions and phase gates
+- Two-service local demo (`deployment/compose.demo.yml`: Ollama + Agent API) and an
+  optional full LibreChat stack
 
 Partially implemented / environment-dependent:
 
@@ -94,23 +96,100 @@ PYTHONPATH=agent_api agent_api/.venv/bin/python scripts/seed.py
 This creates tender `T-001`, suppliers `S1`–`S3`, supplier documents and (if present)
 regulation documents. Add `--include-adversarial` to ingest the prompt-injection file.
 
-## Run the API locally
+## Simplest local demo: 2 services
+
+This is the recommended way to run and demo locally. It starts only Ollama and the Agent
+API. The Agent API serves its own browser UI, uses Ollama's OpenAI-compatible endpoint
+directly (no LiteLLM), and stores vectors in an embedded persistent ChromaDB (no Chroma
+server). There is no Traefik, LibreChat, MongoDB or SearXNG.
+
+```bash
+# From the repository root; the regulations PDFs should already be in data/regulations
+docker compose -f deployment/compose.demo.yml up --build
+```
+
+The first run pulls the chat model, so watch the pull complete:
+
+```bash
+docker compose -f deployment/compose.demo.yml logs -f ollama-pull
+```
+
+The demo uses deterministic hash embeddings for retrieval so seeding the regulation corpus is
+instant on CPU. The full stack uses `nomic-embed-text` through Ollama instead.
+
+Open **http://localhost:8000**. Click **Seed demo data**, then use the quick buttons:
+
+- `Summarise requirements`
+- `Evaluate S1–S3`
+- `Generate report`
+- `Audit trail`
+- `Ask to award (refusal)`
+
+The right-hand panel shows live findings, the review queue (approve/reject with a written
+reason), downloadable reports and the audit chain status. Every tool action is streamed
+into the chat action strip as it happens.
+
+Model selection is controlled by environment variables:
+
+```bash
+CHAT_MODEL=qwen2.5:3b docker compose -f deployment/compose.demo.yml up --build
+```
+
+The demo defaults to `qwen2.5:1.5b` for a responsive local experience. Set
+`CHAT_MODEL=qwen2.5:3b` for better extraction quality if the machine has the headroom.
+
+### Why Ollama rather than vLLM?
+
+The blueprint targets a CPU-only ARM VM, and vLLM is designed around GPU inference. Ollama
+is the simplest CPU path and is what the blueprint specified. The Agent API only needs an
+OpenAI-compatible base URL, so on a GPU host you can point
+`BIDBOX_LITELLM_BASE_URL` at a vLLM server instead and set `BIDBOX_CHAT_MODEL` to the
+served model. You would still need an embedding endpoint (Ollama or another local
+embedding server). No cloud APIs are used either way.
+
+## Optional: LibreChat full stack locally
+
+If you specifically want the LibreChat front-end, the full stack is still available:
+
+```bash
+cd deployment
+cp .env.example .env
+# Edit .env: DOMAIN=localhost, ALLOW_REGISTRATION=true (first run only),
+# BIDBOX_UID/GID set to your user, usually 1000.
+docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
+```
+
+Open `http://localhost:3080`. Create the first account, set `ALLOW_REGISTRATION=false`,
+restart LibreChat, and seed with:
+
+```bash
+curl -X POST 'http://localhost:8000/admin/seed?include_adversarial=true' \
+  -H "X-API-Key: $(grep '^BIDBOX_API_KEY=' .env | cut -d= -f2-)"
+```
+
+This path runs Traefik-less but still includes LiteLLM, ChromaDB, MongoDB, SearXNG and
+LibreChat, so it is noticeably heavier than the 2-service demo.
+
+## Run the API locally without Docker
 
 ```bash
 cd agent_api
 .venv/bin/uvicorn app.main:app --reload
 ```
 
+- `GET /` and `/ui` — built-in demo UI
 - `GET /health`
 - `GET /v1/models`
 - `POST /v1/chat/completions` (OpenAI-compatible; `stream: true` supported)
 - `POST /upload/document`, `/upload/tender`, `/upload/supplier`, `/upload/regulation`
 - `GET /audit`, `GET /audit/verify`
-- `GET /reports`, `GET /reports/{id}`, `GET /reports/{id}/download`
+- `GET /reports`, `GET /reports/{id}`, `/reports/{id}/download`
 - `POST /admin/seed`
+- `GET /ui/api/state`, `POST /ui/api/decision`, `POST /ui/api/seed` — local demo UI
 
 Upload, admin, audit and report routes require the `X-API-Key` header (or a Bearer token
-equal to the configured key).
+equal to the configured key). The `/ui/api/*` endpoints have no auth and are intended for
+local demo use only; do not expose them publicly.
 
 ## Deployment
 
