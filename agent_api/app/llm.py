@@ -91,6 +91,20 @@ class LiteLLMClient:
         try:
             response = await self._client.post("/chat/completions", json=payload)
             response.raise_for_status()
+        except httpx.HTTPStatusError as exc:
+            # Ollama and some OpenAI-compatible servers reject tools or response_format
+            # depending on the model. Retry once without the advanced parameters so a
+            # simple local demo still gets an answer.
+            if not tools and not response_format:
+                raise LLMError(f"chat completion failed: {exc}") from exc
+            payload.pop("tools", None)
+            payload.pop("tool_choice", None)
+            payload.pop("response_format", None)
+            try:
+                response = await self._client.post("/chat/completions", json=payload)
+                response.raise_for_status()
+            except httpx.HTTPError as retry_exc:
+                raise LLMError(f"chat completion failed: {retry_exc}") from retry_exc
         except httpx.HTTPError as exc:
             raise LLMError(f"chat completion failed: {exc}") from exc
 

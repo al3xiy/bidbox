@@ -52,6 +52,13 @@ class Database:
         schema = SCHEMA_PATH.read_text(encoding="utf-8")
         with self.connection() as conn:
             conn.executescript(schema)
+            columns = {
+                row["name"] for row in conn.execute("PRAGMA table_info(findings)").fetchall()
+            }
+            if "judgement_mode" not in columns:
+                conn.execute(
+                    "ALTER TABLE findings ADD COLUMN judgement_mode TEXT NOT NULL DEFAULT ''"
+                )
 
     def execute(self, sql: str, params: tuple | dict = ()) -> None:
         with self.connection() as conn:

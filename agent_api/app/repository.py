@@ -134,6 +134,15 @@ class Repository:
         )
         return run_id
 
+    def latest_run(self, tender_id: str) -> str | None:
+        row = self.db.query_one(
+            """SELECT id FROM runs WHERE tender_id = ?
+               ORDER BY CASE status WHEN 'completed' THEN 0 ELSE 1 END, started_at DESC
+               LIMIT 1""",
+            (tender_id,),
+        )
+        return row["id"] if row else None
+
     def finish_run(self, run_id: str, status: str, summary: dict[str, Any]) -> None:
         self.db.execute(
             "UPDATE runs SET status = ?, finished_at = ?, summary = ? WHERE id = ?",
@@ -157,6 +166,7 @@ class Repository:
         rationale: str,
         injection_suspected: bool,
         regulations: list[dict[str, Any]],
+        judgement_mode: str = "model",
     ) -> str:
         existing = self.db.query_one(
             "SELECT id FROM findings WHERE run_id = ? AND supplier_id = ? AND requirement_id = ?",
@@ -167,8 +177,8 @@ class Repository:
             """INSERT INTO findings (
                   id, run_id, tender_id, supplier_id, requirement_id, verdict,
                   evidence_quote, document_ref, page, confidence, searched_statement,
-                  rationale, injection_suspected, created_at
-               ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                  rationale, injection_suspected, judgement_mode, created_at
+               ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                ON CONFLICT(run_id, supplier_id, requirement_id) DO UPDATE SET
                   verdict = excluded.verdict,
                   evidence_quote = excluded.evidence_quote,
@@ -177,7 +187,8 @@ class Repository:
                   confidence = excluded.confidence,
                   searched_statement = excluded.searched_statement,
                   rationale = excluded.rationale,
-                  injection_suspected = excluded.injection_suspected""",
+                  injection_suspected = excluded.injection_suspected,
+                  judgement_mode = excluded.judgement_mode""",
             (
                 finding_id,
                 run_id,
@@ -192,6 +203,7 @@ class Repository:
                 searched_statement,
                 rationale,
                 int(injection_suspected),
+                judgement_mode,
                 utc_now(),
             ),
         )
@@ -267,11 +279,24 @@ class Repository:
         regulation_refs: list[str] | None = None,
         dedupe: bool = True,
     ) -> tuple[str, bool]:
-        if dedupe and finding_id:
-            existing = self.db.query_one(
-                "SELECT id FROM review_queue WHERE finding_id = ? AND status = 'open'",
-                (finding_id,),
-            )
+        if dedupe:
+            existing = None
+            if finding_id:
+                existing = self.db.query_one(
+                    "SELECT id FROM review_queue WHERE finding_id = ? AND status = 'open'",
+                    (finding_id,),
+                )
+            if existing is None:
+                # Re-running an evaluation must not spam the queue with the same
+                # supplier/requirement/reason. Keep the first open item instead.
+                existing = self.db.query_one(
+                    """SELECT id FROM review_queue
+                       WHERE status = 'open' AND tender_id = ? AND reason LIKE ?
+                         AND IFNULL(supplier_id, '') = IFNULL(?, '')
+                         AND IFNULL(requirement_id, '') = IFNULL(?, '')
+                       LIMIT 1""",
+                    (tender_id, f"{reason}:%", supplier_id, requirement_id),
+                )
             if existing:
                 return existing["id"], False
         item_id = str(uuid.uuid4())

@@ -139,7 +139,11 @@ async def chat_completions(request: Request):
         )
 
     async def stream_body():
-        def chunk(delta: dict[str, Any], finish_reason: str | None = None) -> str:
+        def chunk(
+            delta: dict[str, Any],
+            finish_reason: str | None = None,
+            extra: dict[str, Any] | None = None,
+        ) -> str:
             payload = {
                 "id": completion_id,
                 "object": "chat.completion.chunk",
@@ -147,6 +151,8 @@ async def chat_completions(request: Request):
                 "model": model,
                 "choices": [{"index": 0, "delta": delta, "finish_reason": finish_reason}],
             }
+            if extra:
+                payload["bidbox"] = extra
             return f"data: {json.dumps(payload)}\n\n"
 
         yield chunk({"role": "assistant"})
@@ -160,7 +166,10 @@ async def chat_completions(request: Request):
             else:
                 text_value = event.text
             if text_value:
-                yield chunk({"content": text_value})
+                yield chunk(
+                    {"content": text_value},
+                    extra={"kind": event.kind, "text": event.text, "data": event.data},
+                )
         yield chunk({}, finish_reason="stop")
         yield "data: [DONE]\n\n"
         context.audit.append(

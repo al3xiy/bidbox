@@ -157,14 +157,41 @@ class WorkflowHandler:
             )
             return
 
-        requirements = await self._requirements_or_none(tender_id, context)
-        if requirements is None:
+        requirements = context.repo.list_requirements(tender_id)
+        if not requirements:
+            yield AgentEvent(
+                kind="progress",
+                text="Reading the tender and extracting requirements…",
+                data={"stage": "extraction", "tender_id": tender_id},
+            )
+            result = await self.registry.execute(
+                "extract_requirements", {"tender_id": tender_id}, context
+            )
+            if result.is_error:
+                yield AgentEvent(
+                    kind="final",
+                    text="Requirement extraction failed and has been escalated for review.",
+                )
+                return
+            requirements = context.repo.list_requirements(tender_id)
+        if not requirements:
             yield AgentEvent(
                 kind="final",
                 text="Requirement extraction failed and has been escalated for review.",
             )
             return
 
+        yield AgentEvent(
+            kind="progress",
+            text=f"Planning {len(suppliers) * len(requirements)} requirement checks across "
+            f"{len(suppliers)} suppliers…",
+            data={
+                "stage": "planning",
+                "suppliers": [supplier["label"] for supplier in suppliers],
+                "requirements": len(requirements),
+                "total": len(suppliers) * len(requirements),
+            },
+        )
         run_id = context.repo.create_run(tender_id)
         context.run_id = run_id
         total = len(suppliers) * len(requirements)
@@ -178,8 +205,10 @@ class WorkflowHandler:
                 text=f"Evaluating {supplier['label']} — {supplier['name']}…",
                 data={"supplier": supplier["label"], "run_id": run_id},
             )
+            supplier_counts = {"met": 0, "missing": 0, "unclear": 0}
             for requirement in requirements:
                 verdict_label = "error"
+                finding: dict[str, Any] = {}
                 try:
                     result = await self.registry.execute(
                         "check_compliance",
@@ -193,6 +222,9 @@ class WorkflowHandler:
                     finding = result.data["finding"]
                     verdict_label = finding["verdict"]
                     counts[finding["verdict"]] = counts.get(finding["verdict"], 0) + 1
+                    supplier_counts[finding["verdict"]] = (
+                        supplier_counts.get(finding["verdict"], 0) + 1
+                    )
                     if finding.get("escalated"):
                         escalations += 1
                 except Exception as exc:
@@ -206,7 +238,37 @@ class WorkflowHandler:
                         f"Checked {supplier['label']} requirement {requirement['req_id']} "
                         f"({done}/{total}) — verdict: {verdict_label}"
                     ),
+                    data={
+                        "stage": "check",
+                        "supplier": supplier["label"],
+                        "supplier_name": supplier["name"],
+                        "req_id": requirement["req_id"],
+                        "req_text": requirement["text"],
+                        "verdict": verdict_label,
+                        "judgement_mode": finding.get("judgement_mode", ""),
+                        "done": done,
+                        "total": total,
+                        "escalated": bool(finding.get("escalated")),
+                        "confidence": finding.get("confidence"),
+                        "evidence": (finding.get("evidence_quote") or "")[:300],
+                        "document_ref": finding.get("document_ref") or "",
+                        "rationale": (finding.get("rationale") or "")[:300],
+                        "searched_statement": (finding.get("searched_statement") or "")[:300],
+                        "regulation_refs": finding.get("regulation_refs") or [],
+                    },
                 )
+            yield AgentEvent(
+                kind="progress",
+                text=(
+                    f"Finished {supplier['label']}: {supplier_counts['met']} met, "
+                    f"{supplier_counts['missing']} missing, {supplier_counts['unclear']} unclear"
+                ),
+                data={
+                    "stage": "supplier_complete",
+                    "supplier": supplier["label"],
+                    "counts": supplier_counts,
+                },
+            )
 
         context.repo.finish_run(
             run_id,
@@ -272,15 +334,3 @@ class WorkflowHandler:
             },
         )
 
-    async def _requirements_or_none(
-        self, tender_id: str, context: ToolContext
-    ) -> list[dict[str, Any]] | None:
-        requirements = context.repo.list_requirements(tender_id)
-        if requirements:
-            return requirements
-        result = await self.registry.execute(
-            "extract_requirements", {"tender_id": tender_id}, context
-        )
-        if result.is_error:
-            return None
-        return context.repo.list_requirements(tender_id)

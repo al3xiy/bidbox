@@ -85,6 +85,7 @@ CREATE TABLE IF NOT EXISTS findings (
     searched_statement TEXT NOT NULL DEFAULT '',
     rationale TEXT NOT NULL DEFAULT '',
     injection_suspected INTEGER NOT NULL DEFAULT 0,
+    judgement_mode TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL,
     UNIQUE (run_id, supplier_id, requirement_id)
 );

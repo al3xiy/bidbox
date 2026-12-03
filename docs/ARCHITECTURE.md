@@ -1,5 +1,19 @@
 # Architecture
 
+## Demo mode vs full stack
+
+Two front-ends are available:
+
+1. **Built-in demo UI** (`deployment/compose.demo.yml`): Ollama + Agent API only. The
+   Agent API serves `/` with a lightweight browser UI and talks directly to Ollama's
+   OpenAI-compatible endpoint. ChromaDB runs embedded and persistent inside the Agent API
+   container. No Traefik, LibreChat, MongoDB, LiteLLM or SearXNG.
+2. **Full stack** (`deployment/docker-compose.yml`): Traefik, LibreChat, MongoDB, LiteLLM,
+   Ollama, ChromaDB server, SearXNG and the Agent API. This is the blueprint architecture.
+
+The built-in UI is local-demo only and its `/ui/api/*` routes have no authentication. Do
+not expose it publicly.
+
 ## Request flow
 
 ```text

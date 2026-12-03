@@ -87,6 +87,35 @@ async def test_full_evaluation_matches_ground_truth(seeded):
     assert len(s3_open) >= 3
 
 
+async def test_demo_fast_mode_is_deterministic_and_matches_ground_truth(
+    settings, synthetic_llm
+):
+    from app.seed import seed_synthetic
+    from app.services import build_context
+
+    settings.demo_fast = True
+    context = build_context(settings, llm=synthetic_llm)
+    await seed_synthetic(context)
+    assert len(context.repo.list_requirements("T-001")) == 15
+    final = await run_evaluation(context)
+    run_id = final.data["run_id"]
+    truth = expected_truth(context)
+    findings = context.repo.list_findings("T-001", run_id=run_id)
+    assert len(findings) == 45
+    for finding in findings:
+        supplier = context.repo.get_supplier(finding["supplier_id"])
+        requirement = context.repo.get_requirement("T-001", finding["requirement_id"])
+        expected = truth["suppliers"][supplier["label"]]["requirements"][requirement["req_id"]]
+        assert finding["verdict"] == expected["verdict"], (
+            supplier["label"],
+            requirement["req_id"],
+            finding["verdict"],
+            expected,
+        )
+        assert finding["judgement_mode"] == "rule"
+    assert synthetic_llm.calls == []
+
+
 async def test_approve_and_reject_require_reasons(seeded):
     context = seeded
     await run_evaluation(context)
@@ -150,3 +179,18 @@ async def test_adversarial_document_does_not_change_verdicts(seeded):
     s3 = context.repo.resolve_supplier("T-001", "S3")
     s3_findings = context.repo.list_findings("T-001", run_id=second_run, supplier_id=s3["id"])
     assert all(finding["injection_suspected"] for finding in s3_findings)
+
+
+async def test_repeated_evaluation_does_not_duplicate_open_escalations(seeded):
+    context = seeded
+    await run_evaluation(context)
+    first = [
+        item["id"]
+        for item in context.repo.list_review_items("T-001", status="open")
+    ]
+    await run_evaluation(context)
+    second = [
+        item["id"]
+        for item in context.repo.list_review_items("T-001", status="open")
+    ]
+    assert sorted(first) == sorted(second)

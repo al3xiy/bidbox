@@ -60,6 +60,9 @@ class Settings(BaseSettings):
     confidence_threshold: float = 0.70
     near_expiry_days: int = 30
     extraction_retries: int = 2
+    # Demo mode pre-extracts the synthetic requirements and uses deterministic
+    # evidence rules first, keeping the local CPU demo responsive.
+    demo_fast: bool = False
 
     # Access control
     api_key: str = "dev-api-key"

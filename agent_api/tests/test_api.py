@@ -5,6 +5,52 @@ from fastapi.testclient import TestClient
 from app.main import create_app
 
 
+def test_builtin_ui_is_served(seeded):
+    app = create_app(context=seeded)
+    with TestClient(app) as client:
+        page = client.get("/")
+        assert page.status_code == 200
+        assert "Bid Box" in page.text
+        assert "Evaluate S1" in page.text
+        assert client.get("/ui").status_code == 200
+
+
+def test_ui_state_and_decision_flow(seeded):
+    app = create_app(context=seeded)
+    with TestClient(app) as client:
+        client.post(
+            "/v1/chat/completions",
+            json={
+                "model": "procurement-agent",
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": "Evaluate suppliers S1 to S3 against tender T-001",
+                    }
+                ],
+                "stream": False,
+            },
+        )
+        state = client.get("/ui/api/state?tender_id=T-001").json()
+        assert state["counts"]["met"] > 0
+        assert state["findings"]
+        open_item = next(item for item in state["queue"] if item["status"] == "open")
+        response = client.post(
+            "/ui/api/decision",
+            json={
+                "item_id": open_item["id"],
+                "decision": "approved",
+                "reason": "UI test verified the underlying document",
+            },
+        )
+        assert response.status_code == 200
+        assert response.json()["status"] == "approved"
+        refresh = client.get("/ui/api/state?tender_id=T-001").json()
+        decided = next(item for item in refresh["queue"] if item["id"] == open_item["id"])
+        assert decided["status"] == "approved"
+        assert decided["decision_reason"] == "UI test verified the underlying document"
+
+
 def test_model_list_and_help(seeded):
     app = create_app(context=seeded)
     with TestClient(app) as client:
@@ -59,6 +105,7 @@ def test_evaluation_workflow_over_api_streams(seeded):
         assert "Evaluation complete" in body
         assert "data: [DONE]" in body
         assert "No award decision has been made" in body
+        assert '"bidbox"' in body
 
 
 def test_upload_and_admin_routes_require_api_key(seeded):

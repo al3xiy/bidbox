@@ -1,0 +1,88 @@
+# Minimal local demo: Ollama + Agent API only.
+#
+#   docker compose -f deployment/compose.demo.yml up --build
+#   open http://localhost:8000
+#
+# The Agent API serves its own lightweight UI. It uses Ollama's OpenAI-compatible
+# endpoint directly (no LiteLLM), embedded persistent ChromaDB (no Chroma server),
+# and no LibreChat/MongoDB/Traefik/SearXNG.
+name: bid-box-demo
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    environment:
+      OLLAMA_KEEP_ALIVE: "-1"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "2"
+    volumes:
+      - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 20s
+
+  ollama-pull:
+    image: ollama/ollama:latest
+    restart: "no"
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >
+        ollama pull ${CHAT_MODEL:-qwen2.5:1.5b} &&
+        echo "model ready"
+    networks:
+      - default
+
+  agent-api:
+    build:
+      context: ../agent_api
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    user: "${BIDBOX_UID:-1000}:${BIDBOX_GID:-1000}"
+    ports:
+      - "8000:8000"
+    environment:
+      BIDBOX_ENVIRONMENT: demo
+      BIDBOX_DATA_DIR: /app/data
+      BIDBOX_DB_PATH: /app/data/bidbox.sqlite3
+      BIDBOX_UPLOAD_DIR: /app/data/uploads
+      BIDBOX_REPORTS_DIR: /app/data/reports
+      BIDBOX_LITELLM_BASE_URL: http://ollama:11434/v1
+      BIDBOX_LITELLM_API_KEY: ollama
+      BIDBOX_CHAT_MODEL: ${CHAT_MODEL:-qwen2.5:1.5b}
+      BIDBOX_EMBEDDING_BACKEND: hash
+      BIDBOX_EMBEDDING_MODEL: hash-retrieval
+      BIDBOX_EMBEDDING_DIMENSIONS: "256"
+      BIDBOX_MODEL_NAME: procurement-agent
+      BIDBOX_VECTOR_BACKEND: chroma
+      BIDBOX_CHROMA_PATH: /app/data/chroma
+      BIDBOX_RUNNER: baseline
+      BIDBOX_API_KEY: local-demo-key
+      BIDBOX_OFFICER_ID: local-officer
+      BIDBOX_OFFICER_NAME: Local Demo Officer
+      BIDBOX_ENABLE_WEB_LOOKUP: "false"
+      BIDBOX_CONFIDENCE_THRESHOLD: "0.70"
+      BIDBOX_DEMO_FAST: "true"
+    volumes:
+      - ../data:/app/data
+    depends_on:
+      ollama-pull:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health >/dev/null || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+volumes:
+  ollama:
