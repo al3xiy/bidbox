@@ -12,7 +12,7 @@ Date: 2026-12-03. Host: 4 CPU x86_64, 7.1 GB RAM (development host, not the targ
 
 `cd agent_api && .venv/bin/python -m pytest -q`
 
-**34 passed in about 10 s.**
+**37 passed in about 12 s.**
 
 The tests cover:
 
@@ -33,6 +33,9 @@ The tests cover:
 | Review queue | approve/reject require written reasons; decisions audited |
 | API | OpenAI-compatible stream, award refusal, workflow, auth, health |
 | Built-in demo UI | page served, findings/queue state, approve from UI, audit display |
+| Uploads | tender/supplier/regulation uploads, bad file rejection, cross-supplier duplicate rejection |
+| Step timings | every check and final evaluation emits measured duration |
+| Conversations | localStorage conversation history, new-chat preservation (browser-side) |
 
 ### Retrieval comparison
 

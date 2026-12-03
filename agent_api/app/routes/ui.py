@@ -1,13 +1,20 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Request
+import re
+import uuid
+from pathlib import Path
+
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
-from ..schemas import ReviewStatus
+from ..schemas import DocumentKind, ReviewStatus
 from ..seed import seed_synthetic
 
 router = APIRouter(prefix="/ui/api")
+
+MAX_UPLOAD_BYTES = 25 * 1024 * 1024
+ALLOWED_SUFFIXES = {".pdf", ".txt", ".md", ".text"}
 
 
 class DecisionRequest(BaseModel):
@@ -83,7 +90,7 @@ async def state(request: Request, tender_id: str = "T-001"):
             "entries": [
                 dict(row)
                 for row in context.db.query_all(
-                    "SELECT * FROM audit_log ORDER BY seq DESC LIMIT 40"
+                    "SELECT * FROM audit_log ORDER BY seq DESC LIMIT 100"
                 )
             ],
         },
@@ -166,3 +173,165 @@ async def download_report(request: Request, report_id: str):
         media_type="text/markdown",
         headers={"Content-Disposition": f'attachment; filename="evaluation-{report_id}.md"'},
     )
+
+
+def _read_upload(upload: UploadFile) -> tuple[str, bytes]:
+    filename = Path(upload.filename or "upload.txt").name
+    suffix = Path(filename).suffix.lower()
+    if suffix not in ALLOWED_SUFFIXES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"unsupported file type for {filename}; use PDF, TXT or MD",
+        )
+    content = upload.file.read()
+    if not content:
+        raise HTTPException(status_code=400, detail=f"{filename} is empty")
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail=f"{filename} is larger than 25 MB")
+    return filename, content
+
+
+def _next_supplier_label(context, tender_id: str) -> str:
+    numbers = []
+    for supplier in context.repo.list_suppliers(tender_id):
+        digits = re.sub(r"\D", "", supplier["label"] or "")
+        if digits:
+            numbers.append(int(digits))
+    return f"S{max(numbers or [0]) + 1}"
+
+
+@router.post("/tenders")
+async def upload_tender(
+    request: Request,
+    file: UploadFile = File(...),
+    tender_id: str = Form(...),
+    title: str = Form(""),
+):
+    context = request.app.state.context
+    tender_id = tender_id.strip().upper()
+    if not re.fullmatch(r"[A-Z0-9_-]{2,40}", tender_id):
+        raise HTTPException(
+            status_code=400,
+            detail="tender id must be 2-40 characters using letters, numbers, _ or -",
+        )
+    if context.repo.get_tender(tender_id) is not None:
+        raise HTTPException(status_code=409, detail=f"tender {tender_id} already exists")
+    filename, content = _read_upload(file)
+    document_title = title.strip() or Path(filename).stem.replace("_", " ").title()
+    try:
+        document = await context.ingestor.ingest_bytes(
+            content,
+            filename=filename,
+            kind=DocumentKind.TENDER,
+            title=document_title,
+            tender_id=tender_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    context.repo.create_tender(tender_id, document_title, "", document.id)
+    context.audit.append(
+        actor_type="officer",
+        actor_id=context.settings.officer_id,
+        action="upload_tender",
+        target_type="tender",
+        target_id=tender_id,
+        input_summary={"filename": filename},
+        output_summary={"document_id": document.id, "passages": document.passages},
+    )
+    return {
+        "tender": context.repo.get_tender(tender_id),
+        "document": document.model_dump(mode="json"),
+    }
+
+
+@router.post("/suppliers")
+async def upload_supplier(
+    request: Request,
+    tender_id: str = Form(...),
+    name: str = Form(...),
+    files: list[UploadFile] = File(...),
+):
+    context = request.app.state.context
+    tender = context.repo.get_tender(tender_id)
+    if tender is None:
+        raise HTTPException(status_code=404, detail=f"tender {tender_id} not found")
+    company_name = name.strip()
+    if not company_name:
+        raise HTTPException(status_code=400, detail="supplier name is required")
+    if not files:
+        raise HTTPException(status_code=400, detail="upload at least one supplier document")
+    prepared = [_read_upload(upload) for upload in files]
+    label = _next_supplier_label(context, tender_id)
+    supplier_id = str(uuid.uuid4())
+    context.repo.upsert_supplier(
+        supplier_id=supplier_id,
+        tender_id=tender_id,
+        label=label,
+        name=company_name,
+    )
+    documents = []
+    errors = []
+    for filename, content in prepared:
+        try:
+            document = await context.ingestor.ingest_bytes(
+                content,
+                filename=filename,
+                kind=DocumentKind.SUPPLIER,
+                title=f"{label} — {company_name}",
+                tender_id=tender_id,
+                supplier_id=supplier_id,
+            )
+        except ValueError as exc:
+            errors.append(f"{filename}: {exc}")
+            continue
+        documents.append(document.model_dump(mode="json"))
+    if not documents:
+        context.db.execute("DELETE FROM suppliers WHERE id = ?", (supplier_id,))
+        raise HTTPException(
+            status_code=400,
+            detail="; ".join(errors) or "no supplier documents could be ingested",
+        )
+    context.audit.append(
+        actor_type="officer",
+        actor_id=context.settings.officer_id,
+        action="upload_supplier",
+        target_type="supplier",
+        target_id=supplier_id,
+        input_summary={"tender_id": tender_id, "label": label, "files": [name for name, _ in prepared]},
+        output_summary={"documents": len(documents), "errors": errors},
+    )
+    return {
+        "supplier": context.repo.get_supplier(supplier_id),
+        "documents": documents,
+        "errors": errors,
+    }
+
+
+@router.post("/regulations")
+async def upload_regulation(
+    request: Request,
+    file: UploadFile = File(...),
+    title: str = Form(""),
+):
+    context = request.app.state.context
+    filename, content = _read_upload(file)
+    document_title = title.strip() or Path(filename).stem.replace("_", " ").title()
+    try:
+        document = await context.ingestor.ingest_bytes(
+            content,
+            filename=filename,
+            kind=DocumentKind.REGULATION,
+            title=document_title,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    context.audit.append(
+        actor_type="officer",
+        actor_id=context.settings.officer_id,
+        action="upload_regulation",
+        target_type="document",
+        target_id=document.id,
+        input_summary={"filename": filename},
+        output_summary={"title": document.title, "passages": document.passages},
+    )
+    return document.model_dump(mode="json")

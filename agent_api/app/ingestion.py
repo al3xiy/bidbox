@@ -222,6 +222,15 @@ class Ingestor:
         digest = hashlib.sha256(full_text.encode("utf-8")).hexdigest()
         existing = self.db.query_one("SELECT * FROM documents WHERE sha256 = ?", (digest,))
         if existing:
+            if (
+                existing["kind"] != kind.value
+                or existing["tender_id"] != tender_id
+                or existing["supplier_id"] != supplier_id
+            ):
+                raise ValueError(
+                    "this file has already been ingested under a different document, "
+                    "tender or supplier"
+                )
             stored_passages = self.db.query_all(
                 "SELECT * FROM passages WHERE document_id = ? ORDER BY chunk_index",
                 (existing["id"],),

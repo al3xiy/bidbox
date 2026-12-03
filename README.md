@@ -28,7 +28,7 @@ Implemented and tested:
 - Built-in browser demo UI: streaming chat, live tool actions, findings, review-queue
   decisions, report downloads and audit status
 - Synthetic tender, three suppliers, adversarial prompt-injection file and ground truth
-- 34 automated tests covering the guardrails, UI actions and phase gates
+- 37 automated tests covering the guardrails, UI actions and phase gates
 - Two-service local demo (`deployment/compose.demo.yml`: Ollama + Agent API) and an
   optional full LibreChat stack
 
@@ -87,14 +87,14 @@ This downloads:
 Sources and retrieval dates are recorded in `data/regulations/README.md`. Never substitute
 invented regulation text or citations.
 
-## Seed the synthetic demo data
+## Optional: synthetic test data
+
+The UI does not use seeded data. Upload a real tender and supplier submissions instead. The
+synthetic fixtures remain for automated tests and evaluation:
 
 ```bash
 PYTHONPATH=agent_api agent_api/.venv/bin/python scripts/seed.py
 ```
-
-This creates tender `T-001`, suppliers `S1`–`S3`, supplier documents and (if present)
-regulation documents. Add `--include-adversarial` to ingest the prompt-injection file.
 
 ## Simplest local demo: 2 services
 
@@ -114,20 +114,21 @@ The first run pulls the chat model, so watch the pull complete:
 docker compose -f deployment/compose.demo.yml logs -f ollama-pull
 ```
 
-The demo uses deterministic hash embeddings for retrieval so seeding the regulation corpus is
-instant on CPU. The full stack uses `nomic-embed-text` through Ollama instead.
+The demo uses deterministic hash embeddings for retrieval so ingesting the regulation
+corpus is instant on CPU. The full stack uses `nomic-embed-text` through Ollama instead.
 
-Open **http://localhost:8000**. Click **Seed demo data**, then use the quick buttons:
+Open **http://localhost:8000** and:
 
-- `Summarise requirements`
-- `Evaluate S1–S3`
-- `Generate report`
-- `Audit trail`
-- `Ask to award (refusal)`
+1. Click **New tender** and upload a tender PDF, TXT or MD file.
+2. Click **+ Supplier** and upload one or more supplier submission documents.
+3. Optionally upload official regulations with **Upload regulation**.
+4. Ask the agent: **Summarise the tender**, **Evaluate suppliers**, **Compile the report**,
+   or **Inspect the audit trail**.
 
-The right-hand panel shows live findings, the review queue (approve/reject with a written
-reason), downloadable reports and the audit chain status. Every tool action is streamed
-into the chat action strip as it happens.
+The UI keeps conversations in local storage, shows a live step timeline with per-check
+verdicts and timings, and has tabs for findings, review queue decisions (with written
+reasons), reports, the audit chain and user-friendly debug logs. The agent online indicator
+checks the database, audit chain and model backend.
 
 Model selection is controlled by environment variables:
 

@@ -35,7 +35,7 @@ class RequirementExtraction(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tender_id: str
-    requirements: list[RequirementDraft] = Field(min_length=1, max_length=80)
+    requirements: list[RequirementDraft] = Field(default_factory=list, max_length=80)
     notes: str = Field(default="", max_length=1000)
 
     @field_validator("requirements")

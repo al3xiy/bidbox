@@ -11,7 +11,8 @@ def test_builtin_ui_is_served(seeded):
         page = client.get("/")
         assert page.status_code == 200
         assert "Bid Box" in page.text
-        assert "Evaluate S1" in page.text
+        assert "Upload a tender" in page.text
+        assert "Evaluate suppliers" in page.text
         assert client.get("/ui").status_code == 200
 
 
@@ -132,3 +133,94 @@ def test_health_reports_dependencies(seeded):
         assert health["checks"]["database"]["status"] == "ok"
         assert health["checks"]["audit_chain"]["status"] == "ok"
         assert "litellm" in health["checks"]
+
+
+def test_ui_upload_tender_supplier_and_regulation(context):
+    app = create_app(context=context)
+    tender_text = b"""# Uploaded tender T-900
+
+## R1 Tax Compliance Certificate
+
+The tenderer shall submit a valid tax compliance certificate.
+
+## R2 Business Registration Certificate
+
+The tenderer shall submit a business registration certificate.
+"""
+    with TestClient(app) as client:
+        tender = client.post(
+            "/ui/api/tenders",
+            data={"tender_id": "T-900", "title": "Uploaded Test Tender"},
+            files={"file": ("tender.txt", tender_text, "text/plain")},
+        )
+        assert tender.status_code == 200, tender.text
+        assert tender.json()["tender"]["id"] == "T-900"
+
+        duplicate = client.post(
+            "/ui/api/tenders",
+            data={"tender_id": "T-900", "title": "Duplicate"},
+            files={"file": ("tender.txt", tender_text, "text/plain")},
+        )
+        assert duplicate.status_code == 409
+
+        supplier_text = (
+            b"Tax Compliance Certificate\n"
+            b"Certificate number: SYN-TAX-900\n"
+            b"Valid until: 2027-12-31\n"
+        )
+        supplier = client.post(
+            "/ui/api/suppliers",
+            data={"tender_id": "T-900", "name": "Example Water Systems Ltd"},
+            files=[("files", ("supplier.txt", supplier_text, "text/plain"))],
+        )
+        assert supplier.status_code == 200, supplier.text
+        assert supplier.json()["supplier"]["label"] == "S1"
+        assert supplier.json()["documents"]
+
+        regulation_text = (
+            b"# Uploaded Regulation\n\n## Section 1\n\n"
+            b"A valid tax compliance certificate is required.\n"
+        )
+        regulation = client.post(
+            "/ui/api/regulations",
+            data={"title": "Uploaded Regulation Fixture"},
+            files={"file": ("regulation.txt", regulation_text, "text/plain")},
+        )
+        assert regulation.status_code == 200, regulation.text
+        assert regulation.json()["passages"] >= 1
+
+        state = client.get("/ui/api/state?tender_id=T-900").json()
+        assert state["tender"]["id"] == "T-900"
+        assert len(state["suppliers"]) == 1
+
+
+def test_ui_upload_rejects_bad_file_types_and_duplicate_supplier_documents(context):
+    app = create_app(context=context)
+    with TestClient(app) as client:
+        tender = client.post(
+            "/ui/api/tenders",
+            data={"tender_id": "T-901", "title": "Validation Tender"},
+            files={"file": ("tender.txt", b"# Tender T-901\n\n## R1\n\nA certificate is required.\n", "text/plain")},
+        )
+        assert tender.status_code == 200
+        bad = client.post(
+            "/ui/api/tenders",
+            data={"tender_id": "T-902", "title": "Bad"},
+            files={"file": ("tender.exe", b"not a document", "application/octet-stream")},
+        )
+        assert bad.status_code == 400
+
+        first = client.post(
+            "/ui/api/suppliers",
+            data={"tender_id": "T-901", "name": "First Supplier"},
+            files=[("files", ("same.txt", b"A tax compliance certificate is attached.\n", "text/plain"))],
+        )
+        assert first.status_code == 200
+        second = client.post(
+            "/ui/api/suppliers",
+            data={"tender_id": "T-901", "name": "Second Supplier"},
+            files=[("files", ("same.txt", b"A tax compliance certificate is attached.\n", "text/plain"))],
+        )
+        assert second.status_code == 400
+        state = client.get("/ui/api/state?tender_id=T-901").json()
+        assert len(state["suppliers"]) == 1

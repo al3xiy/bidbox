@@ -194,3 +194,18 @@ async def test_repeated_evaluation_does_not_duplicate_open_escalations(seeded):
         for item in context.repo.list_review_items("T-001", status="open")
     ]
     assert sorted(first) == sorted(second)
+
+
+async def test_workflow_emits_step_timings(seeded):
+    context = seeded
+    events = []
+    async for event in context.workflows.run(
+        "Evaluate suppliers S1 to S3 against tender T-001", tool_context(context)
+    ):
+        events.append(event)
+    checks = [event for event in events if event.data.get("stage") == "check"]
+    assert len(checks) == 45
+    assert all("elapsed_ms" in event.data for event in checks)
+    assert all(event.data["elapsed_ms"] >= 0 for event in checks)
+    assert events[-1].kind == "final"
+    assert events[-1].data["elapsed_ms"] >= 0

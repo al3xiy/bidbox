@@ -15,17 +15,31 @@ Rules:
 """
 
 
-def extraction_user_prompt(tender_id: str, passages: list[dict]) -> str:
+def extraction_user_prompt(
+    tender_id: str,
+    passages: list[dict],
+    *,
+    batch_index: int | None = None,
+    batch_total: int | None = None,
+) -> str:
     rendered = "\n\n".join(
         f"[passage {index + 1} | page={p.get('page') or 'unknown'} | "
         f"section={p.get('section') or 'unknown'}]\n{p['text']}"
         for index, p in enumerate(passages)
     )
+    batch_note = ""
+    if batch_index is not None and batch_total is not None:
+        batch_note = (
+            f"\nThis is batch {batch_index} of {batch_total}. Extract only the requirements "
+            "that are visible in these passages. If none are present, return an empty "
+            "requirements list. Use batch-local identifiers such as R1, R2; the application "
+            "will renumber duplicates across batches.\n"
+        )
     return f"""Tender id: {tender_id}
 
 Extract every requirement from the tender passages below. Use the section labels as
 source_section. Keep the number of requirements faithful to the document; do not merge
-distinct requirements and do not split a single requirement into several.
+distinct requirements and do not split a single requirement into several.{batch_note}
 
 Return this exact JSON shape:
 {{
